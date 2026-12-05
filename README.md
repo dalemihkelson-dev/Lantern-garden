@@ -12,5 +12,13 @@ A gentle counting board game for little kids and their families. Roll a big dot 
 
 Tip: open the link on your phone and choose "Add to Home Screen" to play it like an app.
 
+## For grown-ups
+- **No ads, no accounts, no sign-in, no purchases.** There is nothing to buy and nothing to sign up for.
+- **No internet needed after the first visit.** The game uses files from this same site, and its offline helper may refresh those files when connected. No third-party requests are needed by the game itself.
+- **Game progress and birthday settings are stored locally.** The game saves only three things, in the browser's own storage on your device: stars earned per level, and, if you set them, a birthday name and date. Clearing the browser's site data removes them.
+- **No tracking or analytics** of any kind.
+
+(Checked against the code on 2026-12-05: no third-party requests in the game page; the offline helper fetches same-origin assets. Game storage is limited to the keys `lg.stars`, `lg.bname` and `lg.bdate`.)
+
 ## Project docs
 AGENTS.md (team rules), CLAUDE.md (testing notes), GAME_DESIGN.md, QA_REPORT.md, ROADMAP.md (release checklist), AI_HANDOFF.md, CHANGELOG.md, BUSINESS_PLAN.md.
