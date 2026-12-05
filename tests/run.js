@@ -272,10 +272,35 @@ async function main() {
         const wantGh=Array.from({length:-gh[1]},(_,k)=>(-gh[1]-k)+'g').join(',');
         if(ghSeq!==wantGh)bad.push('ghost count '+ghSeq+' want '+wantGh);
         if(S.players[0].pos!==gh[0]+gh[1])bad.push('ghost destination '+S.players[0].pos+' want '+(gh[0]+gh[1]));
+        // the live region announces each special-step number too
+        const cue=document.getElementById('voiceCue'),heard=[];new MutationObserver(()=>heard.push(cue.textContent)).observe(cue,{childList:true,characterData:true,subtree:true});
+        L.startGame(['pumpkin']);await until(()=>S.phase==='roll');S.players[0].pos=gh[0]-3;
+        L.roll(3);await until(()=>S.phase==='roll'||S.phase==='won');await wait(50);
+        const wantCue=Array.from({length:-gh[1]},(_,k)=>String(-gh[1]-k)).join(',');
+        if(!heard.join(',').includes(wantCue))bad.push('live region did not announce ghost count '+wantCue+': '+heard.join(','));
         return bad})()`);
       r.length ? fail('persistent count', r.join('; ')) : pass('persistent count', 'held between Tap steps; lantern counts up, ghost counts down, same destinations, cleared after');
       if (s.errors.length) fail('persistent count', 'JS errors: ' + s.errors.join(' | '));
     } catch (e) { fail('persistent count', e.message); }
+    s.close();
+  }
+
+  // Reduced motion: with animations off, the landing cue ("Boo!") and held counts are still visible.
+  {
+    const s = await session({w: 390, h: 800, reduced: true});
+    try {
+      const r = await s.ev(`(async()=>{const L=__lg,S=L.S,pop=document.getElementById('pop'),bad=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const until=async(fn,ms=10000)=>{const end=Date.now()+ms;while(!fn()){if(Date.now()>end)throw Error('timeout in phase '+S.phase);await wait(10)}};
+        const gh=Object.entries(GHOSTS).map(([k,v])=>[+k,v])[0];
+        S.mode='auto';S.level=1;S.fast=false;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');S.players[0].pos=gh[0]-1;
+        L.roll(1);await until(()=>pop.textContent==='Boo!');await wait(400);
+        if(+getComputedStyle(pop).opacity<0.5)bad.push('Boo! invisible with reduced motion (opacity '+getComputedStyle(pop).opacity+')');
+        await until(()=>pop.classList.contains('ghost'));await wait(100);
+        if(+getComputedStyle(pop).opacity<0.4)bad.push('ghost count invisible with reduced motion');
+        return bad})()`);
+      r.length ? fail('reduced-motion cues', r.join('; ')) : pass('reduced-motion cues', 'Boo! and the ghost count stay visible without animation');
+      if (s.errors.length) fail('reduced-motion cues', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('reduced-motion cues', e.message); }
     s.close();
   }
 
