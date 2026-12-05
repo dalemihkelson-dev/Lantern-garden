@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 140"><title>Lantern Garden character polish study</title><defs><symbol id="ch-pumpkin" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="58" rx="24" ry="30" fill="#f08a24"/><ellipse cx="70" cy="58" rx="24" ry="30" fill="#f08a24"/>
+    <ellipse cx="50" cy="58" rx="22" ry="33" fill="#ffa63d"/>
+    <rect x="45" y="14" width="10" height="16" rx="4" fill="#4c9a4a" transform="rotate(10 50 22)"/>
+    <circle cx="39" cy="55" r="6" fill="#3a2410"/><circle cx="61" cy="55" r="6" fill="#3a2410"/>
+    <circle cx="41" cy="53" r="2" fill="#fff"/><circle cx="63" cy="53" r="2" fill="#fff"/>
+    <path d="M38 70q12 12 24 0" stroke="#3a2410" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M23 43Q28 34 36 34M63 35Q74 35 79 46" stroke="#ffd18a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="65" rx="5" ry="3" fill="#ffbd83"/><ellipse cx="72" cy="65" rx="5" ry="3" fill="#ffbd83"/></symbol>
+<symbol id="ch-cat" viewBox="0 0 100 100">
+    <path d="M18 40L22 8L44 24ZM82 40L78 8L56 24Z" fill="#7d8cc4"/>
+    <circle cx="50" cy="58" r="36" fill="#9aa8dd"/>
+    <path d="M26 30l4-12 10 8ZM74 30l-4-12-10 8Z" fill="#ffb7d5"/>
+    <circle cx="36" cy="54" r="6" fill="#222"/><circle cx="64" cy="54" r="6" fill="#222"/>
+    <circle cx="38" cy="52" r="2" fill="#fff"/><circle cx="66" cy="52" r="2" fill="#fff"/>
+    <path d="M45 64h10l-5 6Z" fill="#ff8fb8"/>
+    <path d="M50 70q-8 8-14 2M50 70q8 8 14 2" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M10 62l20 2M10 72l20-4M90 62l-20 2M90 72l-20-4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M39 27l5 10M50 24v11M61 27l-5 10" stroke="#6878b0" stroke-width="4" stroke-linecap="round"/><ellipse cx="29" cy="64" rx="5" ry="3" fill="#ffb7d5"/><ellipse cx="71" cy="64" rx="5" ry="3" fill="#ffb7d5"/></symbol>
+<symbol id="ch-owl" viewBox="0 0 100 100">
+    <path d="M16 36L20 10L40 24ZM84 36L80 10L60 24Z" fill="#8a5a3a"/>
+    <ellipse cx="50" cy="58" rx="36" ry="38" fill="#a8744d"/>
+    <ellipse cx="50" cy="72" rx="20" ry="20" fill="#e4c29a"/>
+    <circle cx="34" cy="46" r="15" fill="#fff"/><circle cx="66" cy="46" r="15" fill="#fff"/>
+    <circle cx="36" cy="47" r="7" fill="#2a1a10"/><circle cx="64" cy="47" r="7" fill="#2a1a10"/>
+    <circle cx="38" cy="45" r="2.5" fill="#fff"/><circle cx="66" cy="45" r="2.5" fill="#fff"/>
+    <path d="M44 56h12l-6 11Z" fill="#ffb02e"/>
+  <path d="M39 75q5 6 10 0M51 75q5 6 10 0M45 84q5 5 10 0" fill="none" stroke="#aa7853" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="ch-ghost" viewBox="0 0 100 100">
+    <path d="M14 94V48C14 24 30 8 50 8S86 24 86 48V94L74 84L62 94L50 84L38 94L26 84Z" fill="#f4f1ff"/>
+    <circle cx="38" cy="46" r="7" fill="#2b2160"/><circle cx="62" cy="46" r="7" fill="#2b2160"/>
+    <circle cx="40" cy="44" r="2.5" fill="#fff"/><circle cx="64" cy="44" r="2.5" fill="#fff"/>
+    <circle cx="28" cy="58" r="5" fill="#ffb7d5"/><circle cx="72" cy="58" r="5" fill="#ffb7d5"/>
+    <path d="M40 62q10 10 20 0" stroke="#2b2160" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M24 38Q29 19 47 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M19 74v12l7-6 12 10 12-10 12 10 12-10 7 6V74" fill="#d9d0f4" opacity=".65"/></symbol></defs><rect width="440" height="140" rx="16" fill="#1d1640"/><g transform="translate(0 0)"><use href="#ch-pumpkin" x="5" y="5" width="100" height="100"/><text x="55" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" fill="#fff">Pumpkin</text></g><g transform="translate(110 0)"><use href="#ch-cat" x="5" y="5" width="100" height="100"/><text x="55" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" fill="#fff">Cat</text></g><g transform="translate(220 0)"><use href="#ch-owl" x="5" y="5" width="100" height="100"/><text x="55" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" fill="#fff">Owl</text></g><g transform="translate(330 0)"><use href="#ch-ghost" x="5" y="5" width="100" height="100"/><text x="55" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" fill="#fff">Ghost</text></g></svg>
