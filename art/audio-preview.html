@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lantern Garden audio preview</title><style>body{font:18px system-ui;background:#21183e;color:#fff;max-width:34rem;margin:3rem auto;padding:1rem}button,input{font:inherit}button{padding:.7rem;margin:.3rem}label{display:block;margin:1rem 0}input{width:100%}</style><h1>Woodland audio preview</h1><p>Original music study. No sound until you press play.</p><button id="play">Play music</button><button id="stop">Stop all sound</button><label>Music volume<input id="music" type="range" min="0" max="100" value="40"></label><label>Sound effects volume<input id="effects" type="range" min="0" max="100" value="60"></label><button id="cue">Preview counting cue</button><button id="win">Preview victory cue</button><p id="status" role="status">Stopped</p><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lantern Garden audio preview</title><style>body{font:18px system-ui;background:#21183e;color:#fff;max-width:34rem;margin:3rem auto;padding:1rem}button,input{font:inherit}button{padding:.7rem;margin:.3rem}label{display:block;margin:1rem 0}input{width:100%}</style><h1>Woodland audio preview</h1><p>Original music study. No sound until you press play.</p><button id="play">Play music</button><button id="stop">Stop all sound</button><label>Music volume<input id="music" type="range" min="0" max="100" value="40"></label><label>Sound effects volume<input id="effects" type="range" min="0" max="100" value="60"></label><label>Woodland ambience volume<input id="ambience" type="range" min="0" max="100" value="25"></label><button id="ambient">Preview woodland ambience</button><button id="cue">Preview counting cue</button><button id="win">Preview victory cue</button><p id="status" role="status">Stopped</p><script>
 // Original Lantern Garden composition, ChatGPT, 2026-12-05.
 // Study only: no timers, audio context, storage or network access.
 // Events: [beat, MIDI pitch, duration in beats, relative gain].
@@ -11,10 +11,11 @@ const events = [...melody.map(([beat,pitch,duration])=>[beat,pitch,duration,.035
 const study = { bpm:72, loopBeats:32, events, frequency: midi=>440*2**((midi-69)/12) };
 
 const $=id=>document.getElementById(id);
-let ctx, musicGain, effectsGain, timer=null, playing=false, generation=0, nodes=new Set();
+let ctx, musicGain, effectsGain, ambienceGain, timer=null, playing=false, generation=0, nodes=new Set();
 async function init(){
- if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();musicGain=ctx.createGain();effectsGain=ctx.createGain();musicGain.connect(ctx.destination);effectsGain.connect(ctx.destination);}
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();musicGain=ctx.createGain();effectsGain=ctx.createGain();musicGain.connect(ctx.destination);effectsGain.connect(ctx.destination);ambienceGain=ctx.createGain();ambienceGain.connect(ctx.destination);}
  musicGain.gain.value=+$("music").value/100;effectsGain.gain.value=+$("effects").value/100;
+ ambienceGain.gain.value=+$("ambience").value/100;
  await ctx.resume();
 }
 function note(pitch,start,duration,volume,bus){
@@ -28,6 +29,8 @@ $("play").onclick=async()=>{if(playing)return;const token=++generation;try{await
 $("stop").onclick=stop;
 $("music").oninput=()=>{if(musicGain)musicGain.gain.value=+$("music").value/100};
 $("effects").oninput=()=>{if(effectsGain)effectsGain.gain.value=+$("effects").value/100};
+$("ambience").oninput=()=>{if(ambienceGain)ambienceGain.gain.value=+$("ambience").value/100};
+$("ambient").onclick=async()=>{const token=generation;try{await init();if(token!==generation||document.hidden)return;const t=ctx.currentTime+.05;[[0,84,.18],[.22,88,.16],[1.6,81,.24],[3.2,86,.18],[3.45,84,.22]].forEach(([b,p,d])=>note(p,t+b,d,.025,ambienceGain));}catch{$("status").textContent="Audio unavailable"}};
 async function cue(pitches){const token=generation;try{await init();if(token!==generation||document.hidden)return;pitches.forEach((p,i)=>note(p,ctx.currentTime+.05+i*.18,.3,.10,effectsGain))}catch{$("status").textContent="Audio unavailable"}}
 $("cue").onclick=()=>cue([60,62,64,67]);$("win").onclick=()=>cue([60,64,67,72,76]);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});window.addEventListener("pagehide",stop);
