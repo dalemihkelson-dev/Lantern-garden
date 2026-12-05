@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lantern Garden</title>
+<style>
+/* ===== Base & theme (soft purple / teal night garden) ===== */
+:root{--bg:#1d1640;--bg2:#2b2160;--panel:#3a2f75;--teal:#5fe0cf;--amber:#ffd36e;--ink:#fff;--pink:#ff9ecb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,[data-n]:focus-visible{outline:4px solid var(--amber);outline-offset:3px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 20%,var(--bg2),var(--bg))}
+.screen.on{display:flex}
+#setup{overflow-y:auto;justify-content:safe center}
+.big-btn{background:var(--teal);color:#102a2a;border-radius:999px;min-width:120px;min-height:84px;
+  font-size:2.4rem;padding:0 36px;box-shadow:0 6px 0 #2a8f84}
+.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #2a8f84}
+.round-btn{width:72px;height:72px;border-radius:50%;background:var(--panel);font-size:2rem;border:3px solid var(--teal)}
+h1{margin:.2em 0;font-size:clamp(2rem,6vw,3.6rem);color:var(--amber);letter-spacing:.04em}
+
+/* ===== Setup screen ===== */
+#chars{display:flex;gap:min(3vw,24px);flex-wrap:wrap;justify-content:center;margin:12px}
+.char-card{width:min(38vw,190px);aspect-ratio:1;background:var(--panel);border-radius:28px;border:6px solid transparent;
+  display:flex;align-items:center;justify-content:center;position:relative;opacity:.55}
+.char-card.on{opacity:1;border-color:var(--amber)}
+.char-card svg{width:80%;height:80%}
+.char-card .tick{position:absolute;top:6px;right:10px;font-size:2rem;display:none}
+.char-card.on .tick{display:block}
+#count{display:flex;gap:14px;margin:8px 8px 0}
+.cnt{width:min(21vw,96px);height:84px;border-radius:24px;background:var(--panel);color:var(--ink,#fff);font:700 2.4rem system-ui,sans-serif;border:5px solid transparent}
+.cnt.on{border-color:var(--teal);background:#4b3d95}
+#modes{display:flex;gap:14px;margin:8px}
+.mode{width:min(25vw,96px);height:96px;border-radius:24px;background:var(--panel);font-size:2.6rem;border:5px solid transparent}
+.mode.on{border-color:var(--teal);background:#4b3d95}
+.mode small{display:block;font-size:.9rem}
+
+#levels{display:flex;gap:10px;margin:8px}
+.lvl{width:min(29vw,118px);min-height:104px;border-radius:24px;background:var(--panel);border:5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;padding:4px}
+.lvl.on{border-color:var(--teal);background:#4b3d95}
+.lvl svg.mini{width:100%;height:46px}
+.lvl .st{font-size:1.25rem;letter-spacing:.05em;color:#8a7fc0;line-height:1}.lvl .st b{color:var(--amber);font-weight:normal}
+.lvl.ready{box-shadow:0 0 0 4px rgba(255,211,110,.55),0 0 26px 8px rgba(255,211,110,.55);animation:glow 2.4s ease-in-out infinite}
+.lvl .spark{display:none;position:absolute;top:-14px;right:-8px;font-size:1.7rem}.lvl.ready .spark{display:block}
+@keyframes glow{50%{box-shadow:0 0 0 4px rgba(255,211,110,.3),0 0 12px 3px rgba(255,211,110,.3)}}
+#cakeBtn{position:absolute;bottom:22px;right:max(12px,calc(50% - 190px));width:64px;height:64px;font-size:2rem;padding:0;background:var(--panel);border:3px solid var(--pink);border-radius:50%}
+#nameDlg{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(20,14,50,.88)}
+#nameDlg.on{display:flex}
+#nameBox{background:var(--panel);border-radius:28px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(92vw,480px)}
+#nameIn{width:100%;height:72px;font:700 2rem system-ui,sans-serif;border-radius:20px;border:4px solid var(--pink);padding:0 16px;text-align:center;user-select:text;color:#2b2160}
+#nameBox .row{display:flex;gap:20px}
+/* Birthday theme: pink accent, bunting strip, balloons + cake on the board */
+body.bday{--amber:#ffc2e6;--pink:#ffe27a}
+body.bday .screen::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,#ff7eb6 0 28px,#ffd36e 28px 56px,#5fe0cf 56px 84px,#b7a2ff 84px 112px)}
+body.bday h1::after{content:" \1F382"}
+#winStars{font-size:3rem;letter-spacing:.1em;color:#6a5fa8}#winStars b{color:var(--amber);font-weight:normal}
+
+/* ===== Game screen layout: top bar / board / bottom bar ===== */
+#game{justify-content:space-between;padding:8px}
+#top,#bottom{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:96px}
+#who{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:999px;padding:6px 26px 6px 10px}
+#who svg{width:76px;height:76px}
+#who span{font-size:clamp(1.4rem,4vw,2.4rem)}
+#roster{display:flex;gap:8px}
+#roster .pip{width:48px;height:48px;border-radius:50%;background:var(--panel);border:4px solid transparent;display:flex;align-items:center;justify-content:center}
+#roster .pip.now{border-color:var(--amber)}
+#roster svg{width:36px;height:36px}
+#boardWrap{flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#board{width:100%;height:100%;max-height:100%}
+[data-n]{cursor:pointer}
+.stone-target{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.tok{transition:transform .38s cubic-bezier(.3,1.4,.5,1)}
+.tok .halo{opacity:0}.tok.cur .halo{opacity:.95}
+#who.pulse{animation:whopulse .55s ease-in-out 3}
+#roster .pip.now{animation:whopulse .55s ease-in-out 3}
+@keyframes whopulse{50%{transform:scale(1.18)}}
+.tok.slow{transition-duration:.9s}
+.hop{animation:hop .38s ease-out}
+@keyframes hop{40%{transform:translateY(-22px)}}
+#pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:clamp(6rem,24vmin,13rem);font-weight:bold;
+  color:var(--amber);text-shadow:0 6px 0 #6a4fc0,0 0 30px #000;pointer-events:none;opacity:0;text-align:center;line-height:1}
+#pop.show{animation:popin 1s ease-out}
+@keyframes popin{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
+  70%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#bottom{justify-content:center;gap:28px}
+#die{--dz:min(26vmin,170px);--fz:var(--dz);background:none;padding:6px;border-radius:30px;display:flex;gap:12px;align-items:center;justify-content:center}
+#die.two{--fz:calc(var(--dz)*.74)}
+#die .face{width:var(--fz);height:var(--fz);background:#fff;border-radius:calc(var(--fz)*.14);padding:calc(var(--fz)*.12);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);box-shadow:0 8px 0 #b9b0e8}
+#die .face.num{display:flex;align-items:center;justify-content:center;padding:0;font:800 calc(var(--fz)*.68)/1 "Trebuchet MS",system-ui,sans-serif;color:#3a2f75}
+#die.ready{animation:bob 1.4s ease-in-out infinite;outline:6px solid var(--amber)}
+#die.rolling{animation:wob .5s ease-in-out}
+#die.nope{animation:wob .4s ease-in-out}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#die i{border-radius:50%;width:72%;height:72%;align-self:center;justify-self:center}
+#die i.d{background:#3a2f75}
+#tally{display:flex;gap:10px;flex-wrap:wrap;max-width:210px;justify-content:center;min-height:44px}
+#tally b{width:34px;height:34px;border-radius:50%;border:4px solid var(--teal);display:inline-block}
+#tally b.done{background:var(--teal)}
+#tally b.b2{border-color:var(--pink)}#tally b.b2.done{background:var(--pink)}
+#stepBtn{display:none}
+/* Wide screens (iPad/laptop landscape): board left, die column right so the board stays big */
+@media (orientation:landscape) and (min-width:700px){
+  #game{display:none;grid-template-columns:1fr 230px;grid-template-rows:auto 1fr;gap:8px}
+  #game.on{display:grid}
+  #top{grid-column:1/3}#boardWrap{grid-column:1;grid-row:2}
+  #bottom{grid-column:2;grid-row:2;flex-direction:column;justify-content:center}
+  #die{--dz:min(30vh,190px)}
+  #die.two{flex-direction:column;--fz:calc(var(--dz)*.6)}
+}
+
+/* ===== Celebration ===== */
+#win{background:rgba(29,22,64,.85);z-index:5}
+#win svg.big{width:min(40vmin,260px);height:min(40vmin,260px);animation:bob 1.6s ease-in-out infinite}
+#win h2{font-size:clamp(2rem,7vw,4rem);margin:.2em;text-align:center;color:var(--amber)}
+#win .row{display:flex;gap:20px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:6}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{transition:none}}
+@media (max-width:600px){#tally{max-width:130px;gap:6px;min-height:0}#tally b{width:24px;height:24px;border-width:3px}#stepBtn{min-width:84px;min-height:72px;padding:0 20px;font-size:2rem}
+  #bottom{gap:12px}#top,#bottom{min-height:72px;gap:6px}#who{padding:4px 12px 4px 6px;gap:6px;min-width:0;flex:0 1 auto}
+  #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .round-btn{width:46px;height:46px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
+  #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
+</style>
+</head>
+<body>
+
+<!-- ===== Character art (inline SVG symbols; cute, not scary) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="ch-pumpkin" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="58" rx="24" ry="30" fill="#f08a24"/><ellipse cx="70" cy="58" rx="24" ry="30" fill="#f08a24"/>
+    <ellipse cx="50" cy="58" rx="22" ry="33" fill="#ffa63d"/>
+    <rect x="45" y="14" width="10" height="16" rx="4" fill="#4c9a4a" transform="rotate(10 50 22)"/>
+    <circle cx="39" cy="55" r="6" fill="#3a2410"/><circle cx="61" cy="55" r="6" fill="#3a2410"/>
+    <circle cx="41" cy="53" r="2" fill="#fff"/><circle cx="63" cy="53" r="2" fill="#fff"/>
+    <path d="M38 70q12 12 24 0" stroke="#3a2410" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ch-cat" viewBox="0 0 100 100">
+    <path d="M18 40L22 8L44 24ZM82 40L78 8L56 24Z" fill="#7d8cc4"/>
+    <circle cx="50" cy="58" r="36" fill="#9aa8dd"/>
+    <path d="M26 30l4-12 10 8ZM74 30l-4-12-10 8Z" fill="#ffb7d5"/>
+    <circle cx="36" cy="54" r="6" fill="#222"/><circle cx="64" cy="54" r="6" fill="#222"/>
+    <circle cx="38" cy="52" r="2" fill="#fff"/><circle cx="66" cy="52" r="2" fill="#fff"/>
+    <path d="M45 64h10l-5 6Z" fill="#ff8fb8"/>
+    <path d="M50 70q-8 8-14 2M50 70q8 8 14 2" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M10 62l20 2M10 72l20-4M90 62l-20 2M90 72l-20-4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="ch-owl" viewBox="0 0 100 100">
+    <path d="M16 36L20 10L40 24ZM84 36L80 10L60 24Z" fill="#8a5a3a"/>
+    <ellipse cx="50" cy="58" rx="36" ry="38" fill="#a8744d"/>
+    <ellipse cx="50" cy="72" rx="20" ry="20" fill="#e4c29a"/>
+    <circle cx="34" cy="46" r="15" fill="#fff"/><circle cx="66" cy="46" r="15" fill="#fff"/>
+    <circle cx="36" cy="47" r="7" fill="#2a1a10"/><circle cx="64" cy="47" r="7" fill="#2a1a10"/>
+    <circle cx="38" cy="45" r="2.5" fill="#fff"/><circle cx="66" cy="45" r="2.5" fill="#fff"/>
+    <path d="M44 56h12l-6 11Z" fill="#ffb02e"/>
+  </symbol>
+  <symbol id="ch-ghost" viewBox="0 0 100 100">
+    <path d="M14 94V48C14 24 30 8 50 8S86 24 86 48V94L74 84L62 94L50 84L38 94L26 84Z" fill="#f4f1ff"/>
+    <circle cx="38" cy="46" r="7" fill="#2b2160"/><circle cx="62" cy="46" r="7" fill="#2b2160"/>
+    <circle cx="40" cy="44" r="2.5" fill="#fff"/><circle cx="64" cy="44" r="2.5" fill="#fff"/>
+    <circle cx="28" cy="58" r="5" fill="#ffb7d5"/><circle cx="72" cy="58" r="5" fill="#ffb7d5"/>
+    <path d="M40 62q10 10 20 0" stroke="#2b2160" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="cake" viewBox="0 0 100 100">
+    <rect x="14" y="58" width="72" height="30" rx="8" fill="#ff9ecb"/><rect x="14" y="58" width="72" height="12" rx="6" fill="#fff"/>
+    <rect x="26" y="36" width="48" height="24" rx="8" fill="#ffd36e"/><rect x="26" y="36" width="48" height="9" rx="4" fill="#fff"/>
+    <rect x="36" y="18" width="5" height="18" fill="#5fe0cf"/><rect x="48" y="18" width="5" height="18" fill="#b7a2ff"/><rect x="60" y="18" width="5" height="18" fill="#ff7eb6"/>
+    <ellipse cx="38.5" cy="13" rx="4" ry="6" fill="#ffa63d"/><ellipse cx="50.5" cy="13" rx="4" ry="6" fill="#ffa63d"/><ellipse cx="62.5" cy="13" rx="4" ry="6" fill="#ffa63d"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 100 100">
+    <circle cx="50" cy="55" r="40" fill="#ffd36e" opacity=".3"/>
+    <path d="M50 8v12" stroke="#cbb8ff" stroke-width="5" stroke-linecap="round"/>
+    <rect x="32" y="20" width="36" height="8" rx="4" fill="#8a6fd6"/>
+    <rect x="28" y="28" width="44" height="46" rx="20" fill="#ffc94d"/>
+    <rect x="38" y="34" width="24" height="34" rx="12" fill="#fff3b0"/>
+    <rect x="32" y="74" width="36" height="8" rx="4" fill="#8a6fd6"/>
+  </symbol>
+</defs></svg>
+
+<!-- ===== Setup screen ===== -->
+<div id="setup" class="screen on">
+  <h1>Lantern Garden</h1>
+  <button id="cakeBtn" aria-label="Birthday name">&#127874;</button>
+  <div id="levels" role="group" aria-label="Level"></div>
+  <div id="count" role="group" aria-label="How many players"></div>
+  <div id="chars"></div>
+  <div id="modes"></div>
+  <button id="goBtn" class="big-btn" aria-label="Play">&#9654;</button>
+</div>
+
+<!-- ===== Game screen ===== -->
+<div id="game" class="screen">
+  <div id="top">
+    <button id="homeBtn" class="round-btn" aria-label="Back to start">&#8962;</button>
+    <div id="who"></div>
+    <div id="roster"></div>
+    <button id="muteBtn" class="round-btn" aria-label="Sound on/off">&#128266;</button>
+  </div>
+  <div id="boardWrap"><svg id="board" viewBox="0 0 1040 640" role="img" aria-label="Garden path with 30 squares"></svg><div id="pop"></div></div>
+  <div id="bottom">
+    <button id="die" aria-label="Roll the dice"></button>
+    <div id="tally"></div>
+    <button id="stepBtn" class="big-btn" aria-label="Step">&#128099;</button>
+  </div>
+</div>
+
+<!-- ===== Win screen ===== -->
+<div id="win" class="screen">
+  <svg class="big" id="winChar"></svg>
+  <h2 id="winText">Everyone played great!</h2>
+  <div id="winStars" aria-hidden="true"></div>
+  <div class="row">
+    <button id="againBtn" class="big-btn" aria-label="Play again">&#8635;</button>
+    <button id="menuBtn" class="big-btn" aria-label="Change players">&#8962;</button>
+  </div>
+</div>
+<div id="nameDlg"><div id="nameBox">
+  <div style="font-size:3rem" aria-hidden="true">&#127874;</div>
+  <input id="nameIn" type="text" maxlength="20" autocomplete="off" aria-label="Birthday name">
+  <div class="row"><button id="nameOk" class="big-btn" aria-label="Save">&#10003;</button>
+  <button id="nameClear" class="big-btn" style="background:#ff9ecb;box-shadow:0 6px 0 #b45f88" aria-label="Clear name">&#10005;</button></div>
+</div></div>
+<canvas id="confetti"></canvas>
+
+<script>
+"use strict";
+/* ===== Data ===== */
+const END = 30;
+const CHARS = [
+  {id:"pumpkin", name:"Pumpkin", color:"#ffa63d"},
+  {id:"cat",     name:"Cat",     color:"#9aa8dd"},
+  {id:"owl",     name:"Owl",     color:"#c98f5f"},
+  {id:"ghost",   name:"Little Ghost", color:"#f4f1ff", say:"Ghost"}
+];
+const LANTERNS = {4:3, 11:4, 17:3, 23:4};     // square -> squares floated forward
+const GHOSTS   = {8:-3, 14:-3, 20:-4, 26:-3}; // square -> squares slid back
+const MODES = [
+  {id:"tap",  icon:"\u{1F446}", label:"Tap each step"},
+  {id:"auto", icon:"▶️", label:"Auto count"},
+  {id:"self", icon:"\u{1F522}", label:"Count it yourself"}
+];
+const S = {selected:new Set(["pumpkin","cat"]), mode:"tap", muted:false,
+           players:[], turn:0, phase:"setup", value:0, wrong:0, fast:false,
+           level:1, dice:[1], stars:{1:0,2:0,3:0}, name:"", bdayOverride:null};
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, S.fast ? 0 : ms));
+const charOf = id => CHARS.find(c => c.id === id);
+const icon = id => `<svg viewBox="0 0 100 100"><use href="#ch-${id}"/></svg>`;
+
+/* ===== Sound: WebAudio tones + speechSynthesis voice (muted by one switch) ===== */
+let actx = null;
+function audio(){
+  if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(actx && actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur=.25, type="sine", vol=.18, delay=0){
+  if(S.muted) return; const a = audio(); if(!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.02);
+  g.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+}
+const PENT = [0,2,4,7,9]; // pentatonic: always sounds pleasant
+const stepFreq = i => 262*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12); // rises with each count
+const sfx = {
+  count: i => tone(stepFreq(i), .3, "triangle", .22),
+  up:    () => [0,4,7,12].forEach((s,k)=>tone(392*Math.pow(2,s/12),.3,"sine",.15,k*.1)),
+  boo:   () => [0,-3,-6,-9].forEach((s,k)=>tone(330*Math.pow(2,s/12),.18,"square",.07,k*.09)),
+  bday:  () => [0,0,2,0,5,4].forEach((s,k)=>tone(392*Math.pow(2,s/12),.3,"triangle",.14,k*.28)),
+  oops:  () => { tone(300,.25,"sine",.12); tone(260,.3,"sine",.12,.15); },
+  win:   () => [0,4,7,12,16,19,24].forEach((s,k)=>tone(262*Math.pow(2,s/12),.45,"triangle",.18,k*.14))
+};
+function say(text){
+  if(S.muted || !("speechSynthesis" in window)) return;
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
+       u.rate = .9; u.pitch = 1.25; speechSynthesis.speak(u); }catch(e){}
+}
+/* ===== Saved stars + birthday name (localStorage, optional: works without it) ===== */
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }
+try{ const st = JSON.parse(lsGet("lg.stars")||"null"); if(st) [1,2,3].forEach(l=>{ S.stars[l] = Math.max(0, Math.min(999, +st[l]||0)); }); }catch(e){}
+S.name = (lsGet("lg.bname")||"").slice(0,20);
+/* Birthday week: Dec 26 - Jan 1 (local date). Long-press the title 2s toggles it; #birthday in the URL previews it. */
+function bdayDate(d=new Date()){ const m=d.getMonth(), day=d.getDate(); return (m===11 && day>=26) || (m===0 && day===1); }
+const bday = () => S.bdayOverride!==null ? S.bdayOverride : bdayDate();
+function applyTheme(){ document.body.classList.toggle("bday", bday()); }
+if(location.hash.toLowerCase()==="#birthday") S.bdayOverride = true;
+const nameOf = p => p.char.say || p.char.name;
+
+/* ===== Board geometry: 30 stones winding in a gentle S-curve =====
+   Landscape: 6 columns x 5 rows. Portrait: 5 columns x 6 rows (same 30 squares, same specials). */
+const PT = [{x:50, y:90}]; // index 0 = start spot, 1..30 = squares
+let PORTRAIT = false, VW = 1040, VH = 640;
+function layoutPortrait(){ return innerHeight > innerWidth; }
+function computeGeometry(){
+  PORTRAIT = layoutPortrait();
+  const cols = PORTRAIT ? 5 : 6;
+  VW = PORTRAIT ? 640 : 1040; VH = PORTRAIT ? 1000 : 640;
+  for(let n=1; n<=END; n++){
+    const r = Math.floor((n-1)/cols), c0 = (n-1)%cols, c = r%2 ? cols-1-c0 : c0;
+    PT[n] = PORTRAIT ? {x:100+c*110, y:120+r*152+12*Math.sin(c*1.3+r)}
+                     : {x:150+c*150, y:90+r*115+14*Math.sin(c*1.3+r)};
+  }
+  PT[0] = {x: PORTRAIT ? 50 : 50, y: PT[1].y};
+}
+computeGeometry();
+
+function buildBoard(){
+  const svg = $("board"); svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`); let h = `
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2160"/><stop offset="1" stop-color="#1f4a5c"/></linearGradient></defs>
+  <rect width="${VW}" height="${VH}" rx="30" fill="url(#sky)"/>
+  <circle cx="${VW-80}" cy="55" r="34" fill="#fff6cf" opacity=".9"/><circle cx="${VW-68}" cy="47" r="30" fill="#2b2160" opacity=".35"/>`;
+  [[.08,.06],[.29,.04],[.5,.08],[.67,.035],[.83,.11],[.14,.94],[.58,.95],[.9,.92],[.05,.5],[.95,.5]].forEach(([a,b])=>h+=`<circle cx="${a*VW}" cy="${b*VH}" r="3.5" fill="#fff" opacity=".7"/>`);
+  [[.04,.9],[.25,.97],[.5,.94],[.77,.98],[.96,.92]].forEach(([a,b])=>h+=`<ellipse cx="${a*VW}" cy="${b*VH}" rx="90" ry="40" fill="#1c5a56"/>`);
+  h += `<polyline points="${PT.map(p=>p.x+","+p.y).join(" ")}" fill="none" stroke="#5fe0cf" stroke-opacity=".35" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`;
+  h += `<text x="50" y="${PT[0].y+62}" font-size="28" text-anchor="middle" fill="#cbb8ff">&#9873;</text>`;
+  for(let n=1; n<=END; n++){
+    const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
+    const fill = fin ? "#ffd36e" : lan ? "#7a5a1f" : gho ? "#5b3d9e" : "#3b2f63";
+    h += `<g data-n="${n}" role="button" aria-label="Square ${n}" tabindex="0">
+      <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
+      <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
+    if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+44}" y="${y-20}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
+    if(gho) h += `<use href="#ch-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+44}" y="${y-20}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
+    if(lan && bday()) h += `<g class="balloons"><path d="M${x-26} ${y-46}L${x-48} ${y-54}M${x-26} ${y-46}L${x-37} ${y-67}" stroke="#fff" stroke-width="2" opacity=".7"/>
+      <ellipse cx="${x-50}" cy="${y-62}" rx="9" ry="11" fill="#ff7eb6"/><ellipse cx="${x-38}" cy="${y-76}" rx="9" ry="11" fill="#5fe0cf"/></g>`;
+    if(fin) h += bday() ? `<use href="#cake" x="${x-36}" y="${y-110}" width="72" height="72"/>` : `<use href="#lantern" x="${x-30}" y="${y-100}" width="60" height="60"/>`;
+    h += `<circle class="ring" cx="${x}" cy="${y}" r="${fin?54:44}" fill="none" stroke="#ffd36e" stroke-width="6" opacity="0"/></g>`;
+  }
+  svg.innerHTML = h;
+  S.players.forEach((p,i)=>{
+    svg.insertAdjacentHTML("beforeend",
+      `<g class="tok" id="tok${i}"><ellipse cx="0" cy="0" rx="24" ry="8" fill="#000" opacity=".3"/><circle class="halo" cx="0" cy="-26" r="37" fill="none" stroke="#ffd36e" stroke-width="6"/><g id="hop${i}">
+       <circle cx="0" cy="-26" r="31" fill="#fff" opacity=".25"/><use href="#ch-${p.char.id}" x="-30" y="-56" width="60" height="60"/></g></g>`);
+  });
+  placeAll(true); markCurrent();
+  if(S.phase==="self" && S.wrong>=2) ring(Math.min(END, cur().pos+S.value), true);
+}
+/* Players sharing a square are arranged in a small cluster: 2 side by side, 3 in a triangle, 4 in a 2x2 */
+const CLUSTER = {
+  1:{s:1,   o:[[0,0]]},
+  2:{s:.92, o:[[-30,4],[30,4]]},
+  3:{s:.82, o:[[-30,16],[30,16],[0,-22]]},
+  4:{s:.74, o:[[-27,18],[27,18],[-27,-20],[27,-20]]}
+};
+function placeAll(instant){
+  const groups = {};
+  S.players.forEach((p,i)=>{ (groups[p.pos] = groups[p.pos]||[]).push(i); });
+  Object.values(groups).forEach(ids=>{
+    const c = CLUSTER[ids.length];
+    ids.forEach((i,k)=>{
+      const t = $("tok"+i), p = S.players[i], o = c.o[k];
+      t.style.transition = instant ? "none" : "";
+      t.style.transform = `translate(${PT[p.pos].x+o[0]}px,${PT[p.pos].y+(p.pos?30:36)+o[1]}px) scale(${c.s})`;
+    });
+  });
+}
+const placeToken = (i, pos, instant) => placeAll(instant);
+/* Current player's token: drawn last (on top) and haloed. Only reorders between moves. */
+function markCurrent(){
+  S.players.forEach((p,i)=>$("tok"+i).classList.toggle("cur", i===S.turn));
+  const t = $("tok"+S.turn); if(t && t.parentNode.lastElementChild !== t) t.parentNode.appendChild(t);
+}
+function hopToken(i){ const e=$("hop"+i); e.classList.remove("hop"); void e.getBoundingClientRect(); e.classList.add("hop"); }
+function ring(n, on){ const r=document.querySelector(`[data-n="${n}"] .ring`); if(r){ r.setAttribute("opacity", on?1:0); r.classList.toggle("stone-target", on); } }
+
+/* ===== Dice: dots (levels 1-2) or a numeral (level 3) ===== */
+const FACES = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showDice(vals){
+  const d = $("die"); d.classList.toggle("two", vals.length>1);
+  d.innerHTML = vals.map(n => S.level===3
+    ? `<span class="face num">${n}</span>`
+    : `<span class="face">${Array.from({length:9},(_,k)=>`<i class="${FACES[n].includes(k)?"d":""}"></i>`).join("")}</span>`).join("");
+}
+const showFace = n => showDice([n]);
+/* split = size of the first die (level 2): its circles are teal, the second die's are pink, so counting on is visible */
+function setTally(total, done, split){ $("tally").innerHTML = Array.from({length:total},(_,k)=>`<b class="${k<done?"done":""} ${split&&k>=split?"b2":""}"></b>`).join(""); }
+function popNumber(txt){ const p=$("pop"); p.textContent=txt; p.classList.remove("show"); void p.offsetWidth; p.classList.add("show"); }
+
+/* ===== Turn flow ===== */
+const cur = () => S.players[S.turn];
+/* Show whose turn it is (pulsing character + voice). With several players, the die stays
+   asleep for ~1s afterwards so a child can see the turn change. */
+async function startTurn(){
+  const p = cur(), my = S.turnToken = (S.turnToken||0)+1;
+  S.phase = "wait";
+  $("who").innerHTML = icon(p.char.id) + `<span>${nameOf(p)}</span>`;
+  document.querySelectorAll("#roster .pip").forEach((e,i)=>{ e.classList.remove("now"); void e.offsetWidth; e.classList.toggle("now", i===S.turn); });
+  const w=$("who"); w.classList.remove("pulse"); void w.offsetWidth; w.classList.add("pulse");
+  $("die").classList.remove("ready"); $("stepBtn").style.display="none"; setTally(0,0);
+  markCurrent(); say(`${nameOf(p)}'s turn!`);
+  if(S.players.length > 1) await sleep(1000);
+  if(S.turnToken !== my || S.phase !== "wait") return;
+  S.phase = "roll"; $("die").classList.add("ready");
+}
+const rnd6 = () => 1+Math.floor(Math.random()*6);
+async function roll(forced){
+  if(S.phase !== "roll") return;
+  S.phase = "rolling"; audio();
+  const nd = S.level===2 ? 2 : 1;
+  const die = $("die"); die.classList.remove("ready"); die.classList.add("rolling");
+  for(let k=0;k<5;k++){ showDice(Array.from({length:nd},rnd6)); tone(200+k*40,.08,"sine",.08); await sleep(110); }
+  die.classList.remove("rolling");
+  let vals;   // forced (tests): a number (split across the dice at level 2) or an array
+  if(Array.isArray(forced)) vals = forced.slice(0,nd);
+  else if(forced) vals = nd===2 ? [Math.min(6,forced-1), forced-Math.min(6,forced-1)] : [forced];
+  else vals = Array.from({length:nd},rnd6);
+  S.dice = vals; S.value = vals.reduce((a,b)=>a+b,0); showDice(vals);
+  S.wrong = 0;
+  setTally(S.level===3 && S.mode==="self" ? 0 : S.value, 0, nd===2 ? vals[0] : 0);  // numeral + self: no circles to count
+  if(S.level===3 && S.mode!=="self"){ say(String(S.value)); await sleep(1100); }
+  await sleep(500); await moveCurrent();
+}
+async function moveCurrent(){
+  const p = cur(), i = S.turn, target = Math.min(END, p.pos + S.value);
+  if(S.mode === "self"){
+    S.phase = "self"; say(S.level===3 ? "Read the number. Tap the square!" : S.level===2 ? "Count all the dots. Tap the square!" : "Count the dots. Tap the square!");
+    await new Promise(res => { S.selfDone = res; });  // resolved by tapSquare() on the right square
+    ring(target, false);
+  } else if(S.mode === "tap"){ $("stepBtn").style.display = "inline-block"; }
+  for(let k=1; p.pos<target; k++){
+    if(S.mode === "tap"){ S.phase = "tap"; await new Promise(res => { S.stepDone = res; }); }
+    S.phase = "moving"; p.pos++; placeToken(i, p.pos); hopToken(i);
+    sfx.count(k-1); popNumber(k); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
+    await sleep(S.mode === "auto" || S.mode === "self" ? 900 : 500);
+  }
+  $("stepBtn").style.display = "none";
+  await landSpecial(p, i);
+  if(p.pos >= END) return win(p);
+  await sleep(S.players.length > 1 ? 900 : 400);
+  S.turn = (S.turn+1) % S.players.length; startTurn();
+}
+async function landSpecial(p, i){
+  const up = LANTERNS[p.pos], down = GHOSTS[p.pos]; if(!up && !down) return;
+  await sleep(300);
+  if(up){ popNumber("↑"); say("Whee! Lantern!"); sfx.up(); }
+  else if(bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
+  else  { popNumber("Boo!"); say("Boo!"); sfx.boo(); }
+  await sleep(900);
+  p.pos = Math.max(1, Math.min(END, p.pos + (up||down)));
+  const t = $("tok"+i); t.classList.add("slow"); placeToken(i, p.pos);
+  await sleep(1000); t.classList.remove("slow");
+}
+function tapStep(){ if(S.phase==="tap" && S.stepDone){ const f=S.stepDone; S.stepDone=null; f(); } }
+function tapSquare(n){
+  if(S.phase === "tap") return tapStep();
+  if(S.phase !== "self") return;
+  const target = Math.min(END, cur().pos + S.value);
+  if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); S.selfDone(); return; }
+  S.wrong++; sfx.oops(); say(S.level===3 ? "Almost! Read the number and try again." : "Almost! Count the dots and try again.");
+  const d=$("die"); d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope");
+  if(S.wrong >= 2) ring(target, true);   // gentle hint after two tries
+}
+
+/* ===== Win + confetti (slow falling pieces, no flashing) ===== */
+function win(p){
+  S.phase = "won"; sfx.win(); say(bday() && S.name ? `${nameOf(p)} wins!` : `${nameOf(p)} wins! Everyone played great!`);
+  $("winChar").setAttribute("viewBox","0 0 100 100"); $("winChar").innerHTML = `<use href="#ch-${p.char.id}"/>`;
+  S.stars[S.level]++; lsSet("lg.stars", JSON.stringify(S.stars));
+  const n = Math.min(3, S.stars[S.level]), hb = bday() && S.name;
+  $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join("");
+  $("winText").textContent = hb ? `Happy birthday, ${S.name}!` : "Everyone played great!";
+  if(hb) say(`Happy birthday, ${S.name}!`);
+  $("win").classList.add("on"); confetti();
+}
+let stopConfetti=false;
+function confetti(){
+  const cv=$("confetti"), g=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const cols=["#ffd36e","#5fe0cf","#ff9ecb","#b7a2ff","#ffa63d"];
+  const bits=Array.from({length:110},()=>({x:Math.random()*cv.width,y:-Math.random()*cv.height,s:8+Math.random()*10,
+    c:cols[Math.floor(Math.random()*5)],v:1.2+Math.random()*1.8,w:Math.random()*6}));
+  stopConfetti=false; let frames=0;
+  (function tick(){
+    g.clearRect(0,0,cv.width,cv.height);
+    bits.forEach(b=>{ b.y+=b.v; b.w+=.03; g.fillStyle=b.c; g.fillRect(b.x+Math.sin(b.w)*20,b.y,b.s,b.s*.6); });
+    if(++frames<600&&!stopConfetti) requestAnimationFrame(tick); else g.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ===== Screens & setup ===== */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+function miniArt(l){
+  const face=(x,pips,num)=>`<rect x="${x}" y="2" width="38" height="38" rx="8" fill="#fff"/>`+(num?`<text x="${x+19}" y="33" font-size="30" font-weight="800" text-anchor="middle" fill="#3a2f75">${num}</text>`
+    : pips.map(k=>`<circle cx="${x+9+(k%3)*10}" cy="${11+Math.floor(k/3)*10}" r="3.6" fill="#3a2f75"/>`).join(""));
+  const body = l===1 ? face(32,[0,4,8]) : l===2 ? face(11,[0,8])+face(53,[0,2,4,6,8]) : face(32,0,"3");
+  return `<svg class="mini" viewBox="0 0 102 42" aria-hidden="true">${body}</svg>`;
+}
+function renderSetup(){
+  // How many players: 1 (practice on your own) to 4. Tapping a number picks that many characters.
+  $("count").innerHTML = [1,2,3,4].map(n=>`<button class="cnt ${S.selected.size===n?"on":""}" data-n="${n}" aria-label="${n} player${n>1?"s":""}">${n}</button>`).join("");
+  $("chars").innerHTML = CHARS.map(c=>`<button class="char-card ${S.selected.has(c.id)?"on":""}" data-c="${c.id}" aria-label="${c.name}">${icon(c.id)}<span class="tick">&#10003;</span></button>`).join("");
+  $("levels").innerHTML = [1,2,3].map(l=>{
+    const n=S.stars[l], ready = l>1 && S.stars[l-1]>=3 && n===0, f=Math.min(n,3);
+    return `<button class="lvl ${S.level===l?"on":""} ${ready?"ready":""}" data-l="${l}" aria-label="Level ${l}${ready?", ready":""}, ${n} stars">${miniArt(l)}<span class="st">${[0,1,2].map(k=>k<f?"<b>\u2605</b>":"\u2606").join("")}</span><span class="spark" aria-hidden="true">\u2728</span></button>`; }).join("");
+  $("modes").innerHTML = MODES.map(m=>`<button class="mode ${S.mode===m.id?"on":""}" data-m="${m.id}" aria-label="${m.label}">${m.icon}</button>`).join("");
+}
+function startGame(ids){
+  applyTheme();
+  const list = ids || CHARS.filter(c=>S.selected.has(c.id)).map(c=>c.id);
+  if(list.length < 1){ sfx.oops(); return; }
+  S.players = list.map(id=>({char:charOf(id), pos:0})); S.turn = 0; S.turnToken = (S.turnToken||0)+1;
+  computeGeometry();
+  $("roster").innerHTML = S.players.map(p=>`<div class="pip">${icon(p.char.id)}</div>`).join("");
+  show("game"); buildBoard(); showFace(1); startTurn();
+}
+$("chars").onclick = e => { const b=e.target.closest("[data-c]"); if(!b) return; audio();
+  S.selected.has(b.dataset.c) ? S.selected.delete(b.dataset.c) : S.selected.add(b.dataset.c); renderSetup(); };
+$("count").onclick = e => { const b=e.target.closest("[data-n]"); if(!b) return; audio();
+  const n=+b.dataset.n; S.selected = new Set(CHARS.slice(0,n).map(c=>c.id)); say(n===1?"One player":n+" players"); renderSetup(); };
+$("levels").onclick = e => { const b=e.target.closest("[data-l]"); if(!b) return; audio(); S.level=+b.dataset.l; tone(330+S.level*110,.2,"triangle",.15); renderSetup(); };
+$("modes").onclick = e => { const b=e.target.closest("[data-m]"); if(!b) return; S.mode=b.dataset.m; renderSetup(); };
+$("goBtn").onclick = () => { audio(); startGame(); };
+$("die").onclick = () => roll();
+$("stepBtn").onclick = tapStep;
+$("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
+$("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
+$("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
+const toSetup = () => { stopConfetti=true; S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
+$("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
+$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id)); };
+function relayout(){
+  if(layoutPortrait() === PORTRAIT || !S.players.length) return;
+  computeGeometry(); if($("game").classList.contains("on")) buildBoard();
+}
+addEventListener("resize", relayout); addEventListener("orientationchange", relayout);
+/* Birthday name (saved only in localStorage) */
+$("cakeBtn").onclick = () => { audio(); $("nameIn").value = S.name; $("nameDlg").classList.add("on"); setTimeout(()=>$("nameIn").focus(), 50); };
+const saveName = () => { S.name = $("nameIn").value.trim().slice(0,20); lsSet("lg.bname", S.name || null); $("nameDlg").classList.remove("on"); };
+$("nameOk").onclick = saveName;
+$("nameIn").addEventListener("keydown", e => { if(e.key==="Enter") saveName(); });
+$("nameClear").onclick = () => { S.name=""; $("nameIn").value=""; lsSet("lg.bname", null); $("nameDlg").classList.remove("on"); };
+/* Hidden: long-press the title for 2s toggles the birthday theme */
+(function(){ let t=null; const h=document.querySelector("#setup h1");
+  const stop=()=>{ clearTimeout(t); t=null; };
+  h.addEventListener("pointerdown", ()=>{ stop(); t=setTimeout(()=>{ t=null; S.bdayOverride=!bday(); applyTheme(); sfx.up(); renderSetup(); }, 2000); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>h.addEventListener(ev, stop));
+  h.addEventListener("contextmenu", e=>e.preventDefault()); })();
+applyTheme(); renderSetup();
+
+/* Debug/test hooks (harmless; no network, nothing stored) */
+window.__lg = {forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout};
+</script>
+</body>
+</html>
