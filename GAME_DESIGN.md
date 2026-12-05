@@ -9,7 +9,7 @@
 
 ## Rules
 - Board: 30 numbered squares on a winding garden path. Everyone starts off the board (square 0); first to reach square 30 wins (exact roll not required; overshoot lands on 30).
-- Lanterns: squares 4 (+3), 11 (+4), 17 (+3), 23 (+4). Ghosts: squares 8 (-3), 14 (-3), 20 (-4), 26 (-3). Specials apply once per landing; no chains.
+- Lanterns: squares 3 (+5), 9 (+2), 13 (+6), 22 (+3). Ghosts: squares 7 (-2), 15 (-5), 20 (-3), 27 (-6). Jumps vary from 2 to 6 (owner feedback 2026-12-05: all +3/+4 felt samey); no landing square is itself special. Specials apply once per landing; no chains.
 - 1-4 players, each a character (Pumpkin, Cat, Owl, Little Ghost). Turns rotate; a 1-player game is solo practice.
 - Winning awards a star for the chosen level (shown up to 3 stars; 3 stars on a level highlights the next level as "ready"). Stars are saved locally.
 
