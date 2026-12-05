@@ -130,6 +130,35 @@ async function main() {
     s.close();
   }
 
+  // Turn chip and characters: with 3+ players at phone width the chip shows only the icon (name kept for screen readers);
+  // the whole top row (home, chip, roster, mute) stays on screen; ghost squares use their own symbol.
+  for (const [w, h] of [[320, 640], [360, 740], [390, 800], [667, 375], [844, 390]]) {
+    const where = `${w}x${h}`;
+    const s = await session({w, h});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[];const W=innerWidth;
+        const shown=e=>{const r=e.getBoundingClientRect();return r.width>2&&r.height>2};
+        const row=n=>{for(const id of ['homeBtn','who','roster','muteBtn']){const e=document.getElementById(id),r=e.getBoundingClientRect();if(r.left<-1||r.right>W+1)bad.push(n+'p '+id+' off screen ('+Math.round(r.left)+'..'+Math.round(r.right)+')')}
+          document.querySelectorAll('#roster .pip').forEach((e,i)=>{const r=e.getBoundingClientRect();if(r.right>W+1)bad.push(n+'p roster pip '+i+' off screen')})};
+        for(const n of [3,4]){__lg.S.selected=new Set(['pumpkin','cat','owl','ghost'].slice(0,n));__lg.startGame();await new Promise(r=>setTimeout(r,300));
+          const sp=document.querySelector('#who span');
+          if(W<=600&&shown(sp))bad.push(n+'p chip still shows the name');
+          if(!sp||!sp.textContent.trim())bad.push(n+'p chip lost its accessible name');
+          if(shown(sp)&&sp.scrollWidth>sp.clientWidth+1)bad.push(n+'p chip name truncated');
+          if(!document.querySelector('#roster .pip[aria-current="true"]'))bad.push(n+'p no aria-current');
+          row(n);}
+        if(document.querySelector('#board [data-n] use[href="#ch-ghost"]'))bad.push('ghost square uses the player symbol');
+        if(!document.querySelector('#board [data-n] use[href="#sq-ghost"]'))bad.push('no ghost-square symbol');
+        __lg.S.selected=new Set(['pumpkin','cat']);__lg.startGame();await new Promise(r=>setTimeout(r,300));
+        if(!shown(document.querySelector('#who span')))bad.push('2p chip lost its visible name');
+        row(2);
+        return bad})()`);
+      r.length ? fail(where + ' turn chip', r.join('; ')) : pass(where + ' turn chip', 'icon only with 3-4 players (name kept for screen readers), top row on screen, ghost squares distinct');
+      if (s.errors.length) fail(where + ' turn chip', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail(where + ' turn chip', e.message); }
+    s.close();
+  }
+
   // Accessibility basics: every button has a name; setup toggles expose aria-pressed that matches the selection; squares describe specials.
   {
     const s = await session({w: 390, h: 800});
