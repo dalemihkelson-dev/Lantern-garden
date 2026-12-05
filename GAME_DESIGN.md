@@ -1,0 +1,34 @@
+# GAME_DESIGN.md
+
+## Pillars
+1. Calm and kind: soft colours, no timers, no losing, setbacks are silly (a ghost slides you back a few squares).
+2. Counting is the game: every move is counted aloud, one number per step.
+3. No reading needed: icons, voice, big buttons (48px or larger, mostly 72px+).
+4. Phone first, one device passed around, works offline.
+5. Private by design: no network, only optional local storage.
+
+## Rules
+- Board: 30 numbered squares on a winding garden path. Everyone starts off the board (square 0); first to reach square 30 wins (exact roll not required; overshoot lands on 30).
+- Lanterns: squares 4 (+3), 11 (+4), 17 (+3), 23 (+4). Ghosts: squares 8 (-3), 14 (-3), 20 (-4), 26 (-3). Specials apply once per landing; no chains.
+- 1-4 players, each a character (Pumpkin, Cat, Owl, Little Ghost). Turns rotate; a 1-player game is solo practice.
+- Winning awards a star for the chosen level (shown up to 3 stars; 3 stars on a level highlights the next level as "ready"). Stars are saved locally.
+
+## Levels
+1. One dot die (1-6): count the dots.
+2. Two dot dice (2-12): the second die is pink, so the child counts on from the first.
+3. Numeral die: read the number, then move that many.
+
+## Modes
+- Tap each step: child taps the foot button once per square.
+- Auto count: the token hops and the voice counts.
+- Count it yourself: child counts and taps the destination square; wrong taps get a gentle retry; after two misses the correct square glows.
+
+## Birthday theme
+Off by default. A player (or adult) sets month + day in the cake dialog (stored only in localStorage). Theme turns on for that day plus or minus 3 days: pink accent, bunting, balloons, cake at the finish, "Happy birthday" call-outs, and the saved name on the win screen. `#birthday` in the URL and a 2-second long-press on the title preview it.
+
+## Open design questions
+- Should lantern/ghost squares differ per level, or is one fixed board fine?
+- Is a 3-star cap per level the right goal, or should there be collectibles (e.g. lantern garden that grows with stars)?
+- Should "Count it yourself" at level 3 offer a spoken-number hint after repeated misses?
+- Which languages beyond English (voice depends on the device's speech engine)?
+- Do we want a quiet mode (no voice) toggle separate from mute?

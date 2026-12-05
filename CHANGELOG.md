@@ -1,0 +1,12 @@
+# CHANGELOG
+
+## Unreleased (branch chore/move-dev-here)
+- Birthday theme is off by default. Player can set a birthday (month + day) in the cake dialog; stored only in localStorage; theme on for that day plus or minus 3 days. Removed all hard-coded dates. `#birthday` and title long-press preview kept.
+- Fix: leaving or restarting a game mid-move no longer skips the first player of the next game.
+- Layout: short landscape phones (width 560px and up) now use the board-left / die-right layout.
+- Compact-mode home and sound buttons enlarged to 52px.
+- Docs added: AGENTS, CLAUDE, AI_HANDOFF, ROADMAP, GAME_DESIGN, QA_REPORT, CHANGELOG, BUSINESS_PLAN.
+
+## Earlier (before moving to this repo)
+- First playable build: 30-square lantern/ghost board, 1-4 players, four characters, three counting levels (one dot die, two dot dice, numerals), three modes (tap each step, auto count, count it yourself), spoken numbers, WebAudio sounds, saved stars, win celebration.
+- Layout polish for portrait phones and landscape tablets; reduced-motion support.
