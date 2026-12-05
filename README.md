@@ -14,11 +14,11 @@ Tip: open the link on your phone and choose "Add to Home Screen" to play it like
 
 ## For grown-ups
 - **No ads, no accounts, no sign-in, no purchases.** There is nothing to buy and nothing to sign up for.
-- **No internet needed after the first visit.** The whole game is one page that makes no network requests. The only extra files are the icon, the install manifest and a small offline helper, all from this same site.
-- **Nothing leaves the device.** The game saves only three things, in the browser's own storage on your device: stars earned per level, and, if you set them, a birthday name and date. Clearing the browser's site data removes them.
+- **No internet needed after the first visit.** The game uses files from this same site, and its offline helper may refresh those files when connected. No third-party requests are needed by the game itself.
+- **Game progress and birthday settings are stored locally.** The game saves only three things, in the browser's own storage on your device: stars earned per level, and, if you set them, a birthday name and date. Clearing the browser's site data removes them.
 - **No tracking or analytics** of any kind.
 
-(Checked against the code on 2026-12-05: no external URLs, no `fetch` or other network calls, and storage limited to the keys `lg.stars`, `lg.bname` and `lg.bdate`.)
+(Checked against the code on 2026-12-05: no third-party requests in the game page; the offline helper fetches same-origin assets. Game storage is limited to the keys `lg.stars`, `lg.bname` and `lg.bdate`.)
 
 ## Project docs
 AGENTS.md (team rules), CLAUDE.md (testing notes), GAME_DESIGN.md, QA_REPORT.md, ROADMAP.md (release checklist), AI_HANDOFF.md, CHANGELOG.md, BUSINESS_PLAN.md.
