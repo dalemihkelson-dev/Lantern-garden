@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lantern Garden audio preview</title><style>body{font:18px system-ui;background:#21183e;color:#fff;max-width:34rem;margin:3rem auto;padding:1rem}button,input{font:inherit}button{padding:.7rem;margin:.3rem}label{display:block;margin:1rem 0}input{width:100%}</style><h1>Woodland audio preview</h1><p>Original music study. No sound until you press play.</p><button id="play">Play music</button><button id="stop">Stop all sound</button><label>Music volume<input id="music" type="range" min="0" max="100" value="40"></label><label>Sound effects volume<input id="effects" type="range" min="0" max="100" value="60"></label><button id="cue">Preview counting cue</button><button id="win">Preview victory cue</button><p id="status" role="status">Stopped</p><script>
+// Original Lantern Garden composition, ChatGPT, 2026-12-05.
+// Study only: no timers, audio context, storage or network access.
+// Events: [beat, MIDI pitch, duration in beats, relative gain].
+const melody = [ [0,72,1.5],[2,76,1],[3,79,1],[4,81,1.5],[6,79,1],[7,76,1],
+[8,74,1.5],[10,76,1],[11,79,1],[12,76,2],[15,74,1],
+[16,72,1.5],[18,76,1],[19,79,1],[20,84,1.5],[22,81,1],[23,79,1],
+[24,76,1.5],[26,74,1],[27,72,1],[28,69,1.5],[30,72,1] ];
+const bass = [48,48,55,55,45,45,48,48].map((pitch,i)=>[i*4,pitch,3,.022]);
+const events = [...melody.map(([beat,pitch,duration])=>[beat,pitch,duration,.035]),...bass].sort((a,b)=>a[0]-b[0]);
+const study = { bpm:72, loopBeats:32, events, frequency: midi=>440*2**((midi-69)/12) };
+
+const $=id=>document.getElementById(id);
+let ctx, musicGain, effectsGain, timer=null, playing=false, generation=0, nodes=new Set();
+async function init(){
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();musicGain=ctx.createGain();effectsGain=ctx.createGain();musicGain.connect(ctx.destination);effectsGain.connect(ctx.destination);}
+ musicGain.gain.value=+$("music").value/100;effectsGain.gain.value=+$("effects").value/100;
+ await ctx.resume();
+}
+function note(pitch,start,duration,volume,bus){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=study.frequency(pitch);
+ g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(volume,start+.03);g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ o.connect(g).connect(bus);nodes.add(o);o.onended=()=>{nodes.delete(o);o.disconnect();g.disconnect()};o.start(start);o.stop(start+duration+.01);
+}
+function stop(){generation++;playing=false;clearTimeout(timer);timer=null;for(const o of nodes){try{o.stop()}catch{}}nodes.clear();$("status").textContent="Stopped";}
+function loop(start){if(!playing||document.hidden)return;const beat=60/study.bpm;for(const [b,p,d,g] of study.events)note(p,start+b*beat,d*beat,g,musicGain);const next=start+study.loopBeats*beat;timer=setTimeout(()=>loop(Math.max(next,ctx.currentTime+.05)),Math.max(0,(next-ctx.currentTime-.2)*1000));}
+$("play").onclick=async()=>{if(playing)return;const token=++generation;try{await init();if(token!==generation||document.hidden)return;playing=true;loop(ctx.currentTime+.05);$("status").textContent="Playing woodland music"}catch{stop();$("status").textContent="Audio unavailable"}};
+$("stop").onclick=stop;
+$("music").oninput=()=>{if(musicGain)musicGain.gain.value=+$("music").value/100};
+$("effects").oninput=()=>{if(effectsGain)effectsGain.gain.value=+$("effects").value/100};
+async function cue(pitches){const token=generation;try{await init();if(token!==generation||document.hidden)return;pitches.forEach((p,i)=>note(p,ctx.currentTime+.05+i*.18,.3,.10,effectsGain))}catch{$("status").textContent="Audio unavailable"}}
+$("cue").onclick=()=>cue([60,62,64,67]);$("win").onclick=()=>cue([60,64,67,72,76]);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});window.addEventListener("pagehide",stop);
+</script></html>
