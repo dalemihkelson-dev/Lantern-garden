@@ -24,6 +24,7 @@ const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
 // Build to serve: 'old' rewrites the cache version and tags the page; 'new' tags the page only.
 let build = 'old';
+let originOffline = false;
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 function body(rel) {
   let buf = fs.readFileSync(path.join(ROOT, rel));
@@ -32,6 +33,7 @@ function body(rel) {
   return buf;
 }
 const server = http.createServer((req, res) => {
+  if (originOffline) { req.socket.destroy(); return; }
   let rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/Lantern-garden\//, '');
   if (rel === '' ) rel = 'index.html';
   const file = path.join(ROOT, rel);
@@ -62,7 +64,11 @@ async function main() {
   sock.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.text); };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
   const ev = async expr => { const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true}); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text); return r.result.result.value; };
-  const offline = on => send('Network.emulateNetworkConditions', {offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
+  const offline = async on => {
+    // A service worker can still reach the origin when only its page target is offline.
+    originOffline = on;
+    await send('Network.emulateNetworkConditions', {offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
+  };
   const load = async () => { await send('Page.navigate', {url: BASE}); for (let i = 0; i < 50; i++) { await sleep(100); try { if (await ev('!!(window.__lg && document.readyState==="complete")')) return true; } catch (e) {} } return false; };
   const marker = () => ev(`(document.querySelector('meta[name="lg-build"]')||{}).content||''`);
   const plays = () => ev(`(async()=>{const L=__lg,S=L.S;S.fast=true;S.mode='auto';S.selected=new Set(['pumpkin']);L.startGame();const t=Date.now();

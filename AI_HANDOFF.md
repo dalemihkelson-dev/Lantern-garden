@@ -23,6 +23,10 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Offline navigation regression
+
+Codex, engineering QA. Branch `qa/enforce-offline-origin`, based on #38 at `57d4f81`. Updated tests/upgrade.js to have the loopback origin drop requests during both offline phases. All five upgrade checks passed on Chromium. A scratch worker that required live network for navigations passed the original suite and failed both corrected offline checks.
+
 ## 2026-12-05 - Automated warm offline upgrade test
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
