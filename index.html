@@ -317,7 +317,7 @@ const sleep = ms => new Promise(r => setTimeout(r, S.fast ? 0 : ms));
 const charOf = id => CHARS.find(c => c.id === id);
 const icon = id => `<svg viewBox="0 0 100 100"><use href="#ch-${id}"/></svg>`;
 
-/* ===== Sound: WebAudio tones + speechSynthesis voice (muted by one switch) ===== */
+/* ===== Sound: WebAudio tones + visual status cues ===== */
 let actx = null;
 function audio(){
   if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
@@ -344,9 +344,7 @@ const sfx = {
 };
 function say(text){
   $("voiceCue").textContent = text;
-  if(S.muted || !("speechSynthesis" in window)) return;
-  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
-       u.rate = .95; u.pitch = 1.08; speechSynthesis.speak(u); }catch(e){}
+  // Voice-free release: preserve visible and assistive-technology cues without automatic TTS.
 }
 /* ===== Saved stars + birthday name (localStorage, optional: works without it) ===== */
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
