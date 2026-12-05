@@ -51,7 +51,7 @@ h1{margin:.2em 0;font-size:clamp(2rem,6vw,3.6rem);color:var(--amber);letter-spac
 .lvl{width:min(29vw,118px);min-height:104px;border-radius:24px;background:var(--panel);border:5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;padding:4px}
 .lvl.on{border-color:var(--teal);background:#4b3d95}
 .lvl svg.mini{width:100%;height:46px}
-.lvl .st{font-size:1.25rem;letter-spacing:.05em;color:#8a7fc0;line-height:1}.lvl .st b{color:var(--amber);font-weight:normal}
+.lvl .st{font-size:1.25rem;letter-spacing:.05em;color:#b3a9ea;line-height:1}.lvl .st b{color:var(--amber);font-weight:normal}
 .lvl.ready{box-shadow:0 0 0 4px rgba(255,211,110,.55),0 0 26px 8px rgba(255,211,110,.55);animation:glow 2.4s ease-in-out infinite}
 .lvl .spark{display:none;position:absolute;top:-14px;right:-8px;font-size:1.7rem}.lvl.ready .spark{display:block}
 @keyframes glow{50%{box-shadow:0 0 0 4px rgba(255,211,110,.3),0 0 12px 3px rgba(255,211,110,.3)}}
@@ -69,7 +69,7 @@ body.bday{--amber:#ffc2e6;--pink:#ffe27a}
 body.bday .screen::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;pointer-events:none;
   background:repeating-linear-gradient(90deg,#ff7eb6 0 28px,#ffd36e 28px 56px,#5fe0cf 56px 84px,#b7a2ff 84px 112px)}
 body.bday h1::after{content:" \1F382"}
-#winStars{font-size:3rem;letter-spacing:.1em;color:#6a5fa8}#winStars b{color:var(--amber);font-weight:normal}
+#winStars{font-size:3rem;letter-spacing:.1em;color:#a99fe0}#winStars b{color:var(--amber);font-weight:normal}
 
 /* ===== Game screen layout: top bar / board / bottom bar ===== */
 #game{justify-content:space-between;padding:8px}
@@ -260,7 +260,7 @@ body.bday h1::after{content:" \1F382"}
 <div id="win" class="screen">
   <svg class="big" id="winChar"></svg>
   <h2 id="winText">Everyone played great!</h2>
-  <div id="winStars" aria-hidden="true"></div>
+  <div id="winStars" role="img"></div>
   <div class="row">
     <button id="againBtn" class="big-btn" aria-label="Play again">&#8635;</button>
     <button id="menuBtn" class="big-btn" aria-label="Change players">&#8962;</button>
@@ -528,10 +528,11 @@ function win(p){
   $("winChar").setAttribute("viewBox","0 0 100 100"); $("winChar").innerHTML = `<use href="#ch-${p.char.id}"/>`;
   S.stars[S.level]++; lsSet("lg.stars", JSON.stringify(S.stars));
   const n = Math.min(3, S.stars[S.level]), hb = bday() && S.name;
-  $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join("");
+  $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join(""); $("winStars").setAttribute("aria-label", `${n} of 3 stars`);
   $("winText").textContent = hb ? `Happy birthday, ${S.name}!` : "Everyone played great!";
   if(hb) say("Happy birthday!"); // Never pass a child’s entered name to a potentially remote device voice.
   $("win").classList.add("on"); confetti();
+  try{ $("againBtn").focus({preventScroll:true}); }catch(e){}   // keyboard/screen-reader users land on the win screen, not the hidden Roll button
 }
 let stopConfetti=false;
 function confetti(){
