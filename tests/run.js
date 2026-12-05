@@ -104,6 +104,11 @@ async function main() {
       if (r.hOverflow > 1) probs.push(`horizontal overflow ${r.hOverflow}px`);
       probs.length ? fail(where + ' setup', probs.join('; ')) : pass(where + ' setup', 'all choices and Play visible');
       if (SHOTS) await s.shot(path.join(SHOTS, `setup-${where}.png`));
+      const b = await s.ev(`(async()=>{__lg.S.selected=new Set(['pumpkin','cat','owl','ghost']);__lg.startGame();await new Promise(r=>setTimeout(r,500));
+        const q=document.getElementById('board').getBoundingClientRect(),t=document.getElementById('top').getBoundingClientRect();
+        return {top:Math.round(q.top),bottom:Math.round(q.bottom),h:Math.round(q.height),barBottom:Math.round(t.bottom),ih:innerHeight}})()`);
+      (b.h > 100 && b.bottom <= b.ih + 1 && b.top >= b.barBottom - 1) ? pass(where + ' board', `fits (${b.top}-${b.bottom} of ${b.ih}px)`)
+        : fail(where + ' board', `board ${b.top}-${b.bottom} (h ${b.h}) vs top bar bottom ${b.barBottom}, viewport ${b.ih}`);
       const res = await s.ev(PLAY(['pumpkin', 'cat', 'owl', 'ghost'], 'tap'));
       res === 'won' ? pass(where + ' play', '4 players, tap mode, reached the end') : fail(where + ' play', res);
       if (SHOTS) await s.shot(path.join(SHOTS, `end-${where}.png`));
