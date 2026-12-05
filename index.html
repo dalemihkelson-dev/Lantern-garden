@@ -101,6 +101,11 @@ body.bday h1::after{content:" \1F382"}
 #pop.show{animation:popin 1s ease-out}
 @keyframes popin{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
   70%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+/* hold: the step count stays on screen (softly) until the next step or the end of the move */
+#pop.hold{opacity:.6}
+#pop.show.hold{animation:popstay .5s ease-out forwards}
+@keyframes popstay{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:.6;transform:translate(-50%,-50%) scale(1)}}
+#pop.ghost{color:#ff9ecb}
 #bottom{justify-content:center;gap:28px}
 #die{--dz:min(26vmin,170px);--fz:var(--dz);background:none;padding:6px;border-radius:30px;display:flex;gap:12px;align-items:center;justify-content:center}
 #die.two{--fz:calc(var(--dz)*.74)}
@@ -454,7 +459,8 @@ function showDice(vals){
 const showFace = n => showDice([n]);
 /* split = size of the first die (level 2): its circles are teal, the second die's are pink, so counting on is visible */
 function setTally(total, done, split){ $("tally").innerHTML = Array.from({length:total},(_,k)=>`<b class="${k<done?"done":""} ${split&&k>=split?"b2":""}"></b>`).join(""); }
-function popNumber(txt){ const p=$("pop"); p.textContent=txt; p.classList.remove("show"); void p.offsetWidth; p.classList.add("show"); }
+function popNumber(txt, hold, ghost){ const p=$("pop"); p.textContent=txt; p.classList.remove("show","hold","ghost"); void p.offsetWidth; p.classList.add("show"); if(hold) p.classList.add("hold"); if(ghost) p.classList.add("ghost"); }
+function clearPop(){ const p=$("pop"); p.classList.remove("show","hold","ghost"); p.textContent=""; }
 
 /* ===== Turn flow ===== */
 const cur = () => S.players[S.turn];
@@ -466,7 +472,7 @@ async function startTurn(){
   $("who").innerHTML = icon(p.char.id) + `<span>${nameOf(p)}</span>`;
   document.querySelectorAll("#roster .pip").forEach((e,i)=>{ e.classList.remove("now"); void e.offsetWidth; e.classList.toggle("now", i===S.turn); if(i===S.turn) e.setAttribute("aria-current","true"); else e.removeAttribute("aria-current"); });
   const w=$("who"); w.classList.remove("pulse"); void w.offsetWidth; w.classList.add("pulse");
-  $("die").classList.remove("ready"); $("die").setAttribute("aria-label","Roll the dice"); $("stepBtn").style.display="none"; setTally(0,0);
+  clearPop(); $("die").classList.remove("ready"); $("die").setAttribute("aria-label","Roll the dice"); $("stepBtn").style.display="none"; setTally(0,0);
   markCurrent(); say(`${nameOf(p)}'s turn!`);
   if(S.players.length > 1) await sleep(1000);
   if(S.turnToken !== my || S.phase !== "wait") return;
@@ -504,12 +510,13 @@ async function moveCurrent(tk){
   for(let k=1; p.pos<target; k++){
     if(S.mode === "tap"){ S.phase = "tap"; await new Promise(res => { S.stepDone = res; }); if(S.turnToken !== tk) return; }
     S.phase = "moving"; p.pos++; placeToken(i, p.pos); hopToken(i);
-    sfx.count(k-1); popNumber(k); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
+    sfx.count(k-1); popNumber(k, true); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
     await sleep(S.mode === "auto" || S.mode === "self" ? 900 : 500);
     if(S.turnToken !== tk) return;
   }
   $("stepBtn").style.display = "none";
   await landSpecial(p, i, tk); if(S.turnToken !== tk) return;
+  clearPop();
   if(p.pos >= END) return win(p);
   await sleep(S.players.length > 1 ? 900 : 400); if(S.turnToken !== tk) return;
   S.turn = (S.turn+1) % S.players.length; startTurn();
@@ -521,9 +528,15 @@ async function landSpecial(p, i, tk){
   else if(bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
   else  { popNumber("Boo!"); say("Boo!"); sfx.boo(); }
   await sleep(900); if(S.turnToken !== tk) return;
-  p.pos = Math.max(1, Math.min(END, p.pos + (up||down)));
-  const t = $("tok"+i); t.classList.add("slow"); placeToken(i, p.pos);
-  await sleep(1000); if(S.turnToken !== tk) return; t.classList.remove("slow");
+  /* step square by square so the jump can be counted: lanterns count up 1, 2, 3...; ghosts count down 5, 4, 3...
+     Same destination as before (no chaining, clamped to the board). */
+  const target = Math.max(1, Math.min(END, p.pos + (up||down))), dir = target > p.pos ? 1 : -1, n = Math.abs(target - p.pos);
+  for(let k=1; k<=n; k++){
+    p.pos += dir; placeToken(i, p.pos); hopToken(i);
+    popNumber(up ? k : n - k + 1, true, !up);
+    await sleep(450); if(S.turnToken !== tk) return;
+  }
+  await sleep(400);
 }
 function tapStep(){ if(S.phase==="tap" && S.stepDone){ const f=S.stepDone; S.stepDone=null; f(); } }
 function tapSquare(n){
@@ -582,7 +595,7 @@ function renderSetup(){
 function cancelTurn(){
   S.turnToken = (S.turnToken||0)+1;
   for(const key of ["stepDone","selfDone"]){ const done=S[key]; S[key]=null; if(done) done(); }
-  $("die").classList.remove("rolling","nope");
+  $("die").classList.remove("rolling","nope"); clearPop();
 }
 function startGame(ids, first){
   applyTheme();
