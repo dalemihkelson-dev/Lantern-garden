@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Unreleased (fair rematches, cache v9)
+- "Play again" lets the next player go first, so the same player doesn't always start.
+
 ## Unreleased (restart isolation, cache v8)
 - Fix: leaving or restarting during a dice roll, a Step/tap-a-square wait, or a lantern/ghost animation no longer lets the old turn move tokens in the new game.
 
