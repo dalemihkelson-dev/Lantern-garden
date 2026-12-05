@@ -130,6 +130,25 @@ async function main() {
     s.close();
   }
 
+  // Turn chip and characters: with 3+ players at phone width the chip shows only the icon (no "P..." truncation); ghost squares use their own symbol.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[];
+        __lg.S.selected=new Set(['pumpkin','cat','owl','ghost']);__lg.startGame();await new Promise(r=>setTimeout(r,300));
+        const sp=document.querySelector('#who span');if(sp&&getComputedStyle(sp).display!=='none'&&sp.scrollWidth>sp.clientWidth+1)bad.push('4p chip name truncated: '+sp.textContent);
+        const w=document.getElementById('who').getBoundingClientRect(),t=document.getElementById('top').getBoundingClientRect();if(w.right>t.right+1)bad.push('chip overflows top bar');
+        if(document.querySelector('#board [data-n] use[href="#ch-ghost"]'))bad.push('ghost square uses the player symbol');
+        if(!document.querySelector('#board [data-n] use[href="#sq-ghost"]'))bad.push('no ghost-square symbol');
+        __lg.S.selected=new Set(['pumpkin','cat']);__lg.startGame();await new Promise(r=>setTimeout(r,300));
+        const sp2=document.querySelector('#who span');if(!sp2||getComputedStyle(sp2).display==='none')bad.push('2p chip lost its name');
+        return bad})()`);
+      r.length ? fail('turn chip', r.join('; ')) : pass('turn chip', 'icon only with 4 players at 390px, name shown with 2; ghost squares use their own symbol');
+      if (s.errors.length) fail('turn chip', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('turn chip', e.message); }
+    s.close();
+  }
+
   // Accessibility basics: every button has a name; setup toggles expose aria-pressed that matches the selection; squares describe specials.
   {
     const s = await session({w: 390, h: 800});

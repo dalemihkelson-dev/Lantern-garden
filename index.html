@@ -170,7 +170,7 @@ body.bday h1::after{content:" \1F382"}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{transition:none}}
 @media (max-width:600px){#tally{max-width:130px;gap:6px;min-height:0}#tally b{width:24px;height:24px;border-width:3px}#stepBtn{min-width:84px;min-height:72px;padding:0 20px;font-size:2rem}
   #bottom{gap:12px}#top,#bottom{min-height:72px;gap:6px}#who{padding:4px 12px 4px 6px;gap:6px;min-width:0;flex:0 1 auto}
-  #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who.icon-only span{display:none}#who.icon-only{padding:4px 6px}
   .round-btn{width:52px;height:52px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
   #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
 </style>
@@ -186,6 +186,7 @@ body.bday h1::after{content:" \1F382"}
     <circle cx="39" cy="55" r="6" fill="#3a2410"/><circle cx="61" cy="55" r="6" fill="#3a2410"/>
     <circle cx="41" cy="53" r="2" fill="#fff"/><circle cx="63" cy="53" r="2" fill="#fff"/>
     <path d="M38 70q12 12 24 0" stroke="#3a2410" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M23 43Q28 34 36 34M63 35Q74 35 79 46" stroke="#ffd18a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="28" cy="65" rx="5" ry="3" fill="#ffbd83"/><ellipse cx="72" cy="65" rx="5" ry="3" fill="#ffbd83"/>
   </symbol>
   <symbol id="ch-cat" viewBox="0 0 100 100">
     <path d="M18 40L22 8L44 24ZM82 40L78 8L56 24Z" fill="#7d8cc4"/>
@@ -196,6 +197,7 @@ body.bday h1::after{content:" \1F382"}
     <path d="M45 64h10l-5 6Z" fill="#ff8fb8"/>
     <path d="M50 70q-8 8-14 2M50 70q8 8 14 2" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
     <path d="M10 62l20 2M10 72l20-4M90 62l-20 2M90 72l-20-4" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M39 27l5 10M50 24v11M61 27l-5 10" stroke="#6878b0" stroke-width="4" stroke-linecap="round"/><ellipse cx="29" cy="64" rx="5" ry="3" fill="#ffb7d5"/><ellipse cx="71" cy="64" rx="5" ry="3" fill="#ffb7d5"/>
   </symbol>
   <symbol id="ch-owl" viewBox="0 0 100 100">
     <path d="M16 36L20 10L40 24ZM84 36L80 10L60 24Z" fill="#8a5a3a"/>
@@ -205,13 +207,21 @@ body.bday h1::after{content:" \1F382"}
     <circle cx="36" cy="47" r="7" fill="#2a1a10"/><circle cx="64" cy="47" r="7" fill="#2a1a10"/>
     <circle cx="38" cy="45" r="2.5" fill="#fff"/><circle cx="66" cy="45" r="2.5" fill="#fff"/>
     <path d="M44 56h12l-6 11Z" fill="#ffb02e"/>
+    <path d="M39 75q5 6 10 0M51 75q5 6 10 0M45 84q5 5 10 0" fill="none" stroke="#aa7853" stroke-width="3" stroke-linecap="round"/>
   </symbol>
   <symbol id="ch-ghost" viewBox="0 0 100 100">
-    <path d="M14 94V48C14 24 30 8 50 8S86 24 86 48V94L74 84L62 94L50 84L38 94L26 84Z" fill="#f4f1ff"/>
+    <path d="M14 94V48C14 24 30 8 50 8S86 24 86 48V94L74 84L62 94L50 84L38 94L26 84Z" fill="#e8e2ff"/>
     <circle cx="38" cy="46" r="7" fill="#2b2160"/><circle cx="62" cy="46" r="7" fill="#2b2160"/>
     <circle cx="40" cy="44" r="2.5" fill="#fff"/><circle cx="64" cy="44" r="2.5" fill="#fff"/>
     <circle cx="28" cy="58" r="5" fill="#ffb7d5"/><circle cx="72" cy="58" r="5" fill="#ffb7d5"/>
     <path d="M40 62q10 10 20 0" stroke="#2b2160" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M24 38Q29 19 47 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M19 74v12l7-6 12 10 12-10 12 10 12-10 7 6V74" fill="#c9bdf0" opacity=".7"/>
+  </symbol>
+  <!-- ghost squares: a plain white "Boo!" ghost, so they read apart from the ghost player (lavender, cheeks) -->
+  <symbol id="sq-ghost" viewBox="0 0 100 100">
+    <path d="M14 94V48C14 24 30 8 50 8S86 24 86 48V94L74 84L62 94L50 84L38 94L26 84Z" fill="#fbfaff"/>
+    <ellipse cx="38" cy="44" rx="6" ry="8" fill="#2b2160"/><ellipse cx="62" cy="44" rx="6" ry="8" fill="#2b2160"/>
+    <ellipse cx="50" cy="66" rx="8" ry="10" fill="#2b2160"/>
   </symbol>
   <symbol id="cake" viewBox="0 0 100 100">
     <rect x="14" y="58" width="72" height="30" rx="8" fill="#ff9ecb"/><rect x="14" y="58" width="72" height="12" rx="6" fill="#fff"/>
@@ -386,7 +396,7 @@ function buildBoard(){
       <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
     if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
-    if(gho) h += `<use href="#ch-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
+    if(gho) h += `<use href="#sq-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
     if(lan && bday()) h += `<g class="balloons"><path d="M${x-26} ${y-46}L${x-48} ${y-54}M${x-26} ${y-46}L${x-37} ${y-67}" stroke="#fff" stroke-width="2" opacity=".7"/>
       <ellipse cx="${x-50}" cy="${y-62}" rx="9" ry="11" fill="#ff7eb6"/><ellipse cx="${x-38}" cy="${y-76}" rx="9" ry="11" fill="#5fe0cf"/></g>`;
     // Finish art: above 30 in portrait; beside it in landscape, where square 19 sits right above.
@@ -581,6 +591,7 @@ function startGame(ids, first){
   cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.value=0; S.wrong=0;
   S.first = (first||0) % list.length; S.turn = S.first;   // Play again: the next player in the roster goes first (fairness)
   computeGeometry();
+  $("who").classList.toggle("icon-only", list.length >= 3);   // narrow screens: names would truncate to "P..."
   $("roster").innerHTML = S.players.map(p=>`<div class="pip" role="listitem" aria-label="${nameOf(p)}">${icon(p.char.id)}</div>`).join("");
   show("game"); buildBoard(); showFace(1); startTurn();
 }
