@@ -142,8 +142,21 @@ async function main() {
         __lg.S.selected=new Set(['pumpkin']);__lg.startGame();await new Promise(r=>setTimeout(r,500));
         const labels=[...document.querySelectorAll('#board [data-n]')].map(g=>g.getAttribute('aria-label'));
         if(!labels.some(l=>/lantern, up [0-9]/.test(l))||!labels.some(l=>/ghost, back [0-9]/.test(l))||!/finish/.test(labels[29]||''))bad.push('square labels: '+labels.filter(l=>l.includes(',')).join('|'));
+        const tab=()=>[...document.querySelectorAll('#board [data-n]')].filter(g=>g.getAttribute('tabindex')==='0').length;
+        if(tab())bad.push('squares tabbable outside self phase: '+tab());
+        const pips=[...document.querySelectorAll('#roster .pip')];
+        if(!pips.length||pips.some(e=>!e.getAttribute('aria-label')))bad.push('roster pips unnamed');
+        if(!document.querySelector('#roster .pip[aria-current="true"]'))bad.push('no aria-current in roster');
+        __lg.S.fast=true;__lg.S.mode='self';
+        for(let k=0;k<40&&__lg.S.phase!=='roll';k++)await new Promise(r=>setTimeout(r,50));
+        __lg.roll(2);for(let k=0;k<80&&__lg.S.phase!=='self';k++)await new Promise(r=>setTimeout(r,50));
+        if(!/^Rolled 2/.test(document.getElementById('die').getAttribute('aria-label')||''))bad.push('die label after roll: '+document.getElementById('die').getAttribute('aria-label'));
+        if(__lg.S.phase!=='self')bad.push('did not reach self phase: '+__lg.S.phase);
+        else if(tab()!==30)bad.push('squares not tabbable in self phase: '+tab());
+        __lg.tapSquare(Math.min(30,__lg.S.players[__lg.S.turn].pos+__lg.S.value));await new Promise(r=>setTimeout(r,100));
+        if(tab())bad.push('squares still tabbable after choosing: '+tab());
         return bad})()`);
-      r.length ? fail('accessibility', r.join('; ')) : pass('accessibility', 'buttons named, aria-pressed in sync, squares describe lanterns/ghosts/finish');
+      r.length ? fail('accessibility', r.join('; ')) : pass('accessibility', 'buttons named, aria-pressed in sync, squares describe specials and are tabbable only when choosing, roster and die labelled');
     } catch (e) { fail('accessibility', e.message); }
     s.close();
   }

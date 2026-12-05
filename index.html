@@ -245,7 +245,7 @@ body.bday h1::after{content:" \1F382"}
   <div id="top">
     <button id="homeBtn" class="round-btn" aria-label="Back to start">&#8962;</button>
     <div id="who"></div>
-    <div id="roster"></div>
+    <div id="roster" role="list" aria-label="Players"></div>
     <button id="muteBtn" class="round-btn" aria-label="Mute sound" aria-pressed="false">&#128266;</button>
   </div>
   <div id="boardWrap"><svg id="board" viewBox="0 0 1040 640" role="img" aria-label="Garden path with 30 squares"></svg><div id="pop"></div><div id="voiceCue" role="status" aria-live="polite" aria-atomic="true"></div></div>
@@ -382,7 +382,7 @@ function buildBoard(){
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
     const fill = fin ? "#ffd36e" : lan ? "#7a5a1f" : gho ? "#5b3d9e" : "#3b2f63";
-    h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="0">
+    h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="-1">
       <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
     if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
@@ -429,6 +429,8 @@ function markCurrent(){
   const t = $("tok"+S.turn); if(t && t.parentNode.lastElementChild !== t) t.parentNode.appendChild(t);
 }
 function hopToken(i){ const e=$("hop"+i); e.classList.remove("hop"); void e.getBoundingClientRect(); e.classList.add("hop"); }
+/* keyboard: squares are only in the Tab order while the player must choose one (self mode) */
+function squaresTabbable(on){ document.querySelectorAll("#board [data-n]").forEach(g=>g.setAttribute("tabindex", on?"0":"-1")); }
 function ring(n, on){ const r=document.querySelector(`[data-n="${n}"] .ring`); if(r){ r.setAttribute("opacity", on?1:0); r.classList.toggle("stone-target", on); } }
 
 /* ===== Dice: dots (levels 1-2) or a numeral (level 3) ===== */
@@ -452,9 +454,9 @@ async function startTurn(){
   const p = cur(), my = S.turnToken = (S.turnToken||0)+1;
   S.phase = "wait";
   $("who").innerHTML = icon(p.char.id) + `<span>${nameOf(p)}</span>`;
-  document.querySelectorAll("#roster .pip").forEach((e,i)=>{ e.classList.remove("now"); void e.offsetWidth; e.classList.toggle("now", i===S.turn); });
+  document.querySelectorAll("#roster .pip").forEach((e,i)=>{ e.classList.remove("now"); void e.offsetWidth; e.classList.toggle("now", i===S.turn); if(i===S.turn) e.setAttribute("aria-current","true"); else e.removeAttribute("aria-current"); });
   const w=$("who"); w.classList.remove("pulse"); void w.offsetWidth; w.classList.add("pulse");
-  $("die").classList.remove("ready"); $("stepBtn").style.display="none"; setTally(0,0);
+  $("die").classList.remove("ready"); $("die").setAttribute("aria-label","Roll the dice"); $("stepBtn").style.display="none"; setTally(0,0);
   markCurrent(); say(`${nameOf(p)}'s turn!`);
   if(S.players.length > 1) await sleep(1000);
   if(S.turnToken !== my || S.phase !== "wait") return;
@@ -473,6 +475,7 @@ async function roll(forced){
   else if(forced) vals = nd===2 ? [Math.min(6,forced-1), forced-Math.min(6,forced-1)] : [forced];
   else vals = Array.from({length:nd},rnd6);
   S.dice = vals; S.value = vals.reduce((a,b)=>a+b,0); showDice(vals);
+  die.setAttribute("aria-label", vals.length>1 ? `Rolled ${vals[0]} and ${vals[1]}, ${S.value} in all` : `Rolled ${S.value}`);
   S.wrong = 0;
   setTally(S.level===3 && S.mode==="self" ? 0 : S.value, 0, nd===2 ? vals[0] : 0);  // numeral + self: no circles to count
   if(S.level===3 && S.mode!=="self"){ say(String(S.value)); await sleep(1100); }
@@ -482,8 +485,9 @@ async function roll(forced){
 async function moveCurrent(tk){
   const p = cur(), i = S.turn, target = Math.min(END, p.pos + S.value);
   if(S.mode === "self"){
-    S.phase = "self"; say(S.level===3 ? "Read the number. Tap the square!" : S.level===2 ? "Count all the dots. Tap the square!" : "Count the dots. Tap the square!");
+    S.phase = "self"; squaresTabbable(true); say(S.level===3 ? "Read the number. Tap the square!" : S.level===2 ? "Count all the dots. Tap the square!" : "Count the dots. Tap the square!");
     await new Promise(res => { S.selfDone = res; });  // resolved by tapSquare() on the right square
+    squaresTabbable(false);
     if(S.turnToken !== tk) return;
     ring(target, false);
   } else if(S.mode === "tap"){ $("stepBtn").style.display = "inline-block"; }
@@ -577,7 +581,7 @@ function startGame(ids, first){
   cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.value=0; S.wrong=0;
   S.first = (first||0) % list.length; S.turn = S.first;   // Play again: the next player in the roster goes first (fairness)
   computeGeometry();
-  $("roster").innerHTML = S.players.map(p=>`<div class="pip">${icon(p.char.id)}</div>`).join("");
+  $("roster").innerHTML = S.players.map(p=>`<div class="pip" role="listitem" aria-label="${nameOf(p)}">${icon(p.char.id)}</div>`).join("");
   show("game"); buildBoard(); showFace(1); startTurn();
 }
 $("chars").onclick = e => { const b=e.target.closest("[data-c]"); if(!b) return; audio();
