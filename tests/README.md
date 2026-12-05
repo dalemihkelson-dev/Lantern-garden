@@ -8,5 +8,7 @@
 - the birthday theme is off by default, and `#birthday` turns it on
 - every file in the `sw.js` `FILES` list exists
 
+`node tests/upgrade.js` checks the offline upgrade path over local HTTP. It installs an "old" build (same files, cache version `v-old`) and plays it offline. Then it switches the server to the real build, makes one online visit, and checks three things: the new service worker takes over and deletes the old cache, the next load is the new build, and the new build plays offline. It catches a worker that never activates (for example, a missing `skipWaiting`).
+
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).

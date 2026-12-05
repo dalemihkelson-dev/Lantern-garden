@@ -23,6 +23,21 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Automated warm offline upgrade test
+- Date: 2026-12-05
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden
+- Department: QA
+- Task completed: `tests/upgrade.js` (no dependencies, runs in CI after `tests/run.js`) installs an "old" build over local HTTP and plays it offline. It then publishes the real build and checks that one online visit upgrades: the new worker takes over, the old cache is deleted, the next load is new, and it plays offline. This covers the "warm offline upgrade" gate that ChatGPT, Codex and Grok flagged, in desktop Chromium.
+- Branch: `test/offline-upgrade`
+- Files modified: tests/upgrade.js (new), .github/workflows/test.yml, tests/README.md, AI_HANDOFF.md. No cached files changed, so no cache bump.
+- Tests actually performed: `node tests/upgrade.js` on main `v14`: 5 of 5 pass. Negative check: with `skipWaiting` removed from `sw.js`, the upgrade check fails as it should.
+- Known bugs or limitations: desktop Chromium only. iOS Safari and Android Chrome installed-PWA upgrades still need the real-device pass.
+- Financial or usage impact: $0. GitHub Actions on a public repo.
+- Recommended next task: real-device pass (Dale) using DEVICE_TEST_PLAN.md.
+
+---
+
 ## 2026-12-05 - Count follow-ups from ChatGPT's #33 review
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)

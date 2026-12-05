@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// Warm offline upgrade test for the service worker. No dependencies (Node 22+, Chrome).
+// 1. Serve an "old" build (same files, CACHE_VERSION "v-old", marker "old"), install it, play offline.
+// 2. Switch the server to the real build, reload online once: the new worker must install, take over
+//    and delete the old cache, and the next load must be the new build.
+// 3. Go offline again: the new build must load and play from cache.
+// Usage: node tests/upgrade.js   (exit 0 = pass)
+'use strict';
+const {spawn} = require('child_process');
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+const NEW_VERSION = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = "([^"]+)"/) || [])[1];
+
+let failures = 0;
+const fail = (where, msg) => { failures++; console.log(`FAIL ${where}: ${msg}`); };
+const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
+
+// Build to serve: 'old' rewrites the cache version and tags the page; 'new' tags the page only.
+let build = 'old';
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png'};
+function body(rel) {
+  let buf = fs.readFileSync(path.join(ROOT, rel));
+  if (rel === 'index.html') buf = Buffer.from(buf.toString('utf8').replace('<head>', `<head><meta name="lg-build" content="${build}">`));
+  if (rel === 'sw.js' && build === 'old') buf = Buffer.from(buf.toString('utf8').replace(/CACHE_VERSION = "[^"]+"/, 'CACHE_VERSION = "v-old"'));
+  return buf;
+}
+const server = http.createServer((req, res) => {
+  let rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/Lantern-garden\//, '');
+  if (rel === '' ) rel = 'index.html';
+  const file = path.join(ROOT, rel);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, {'Content-Type': TYPES[path.extname(rel)] || 'application/octet-stream', 'Cache-Control': 'no-cache'});
+  res.end(body(rel));
+});
+
+async function main() {
+  if (!CHROME) { console.log('No Chrome found. Set CHROME=/path/to/chrome'); process.exit(1); }
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const BASE = `http://127.0.0.1:${server.address().port}/Lantern-garden/`;
+  const port = 9900 + Math.floor(Math.random() * 90);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-upgrade-'));
+  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, 'about:blank'], {stdio: 'ignore'});
+  let wsUrl;
+  for (let i = 0; i < 75 && !wsUrl; i++) {
+    try {
+      const list = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej));
+      wsUrl = (list.find(x => x.type === 'page') || {}).webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    if (!wsUrl) await sleep(200);
+  }
+  if (!wsUrl) throw new Error('Chrome did not start');
+  const sock = new WebSocket(wsUrl);
+  await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
+  let id = 0; const pend = {}; const errors = [];
+  sock.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.text); };
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
+  const ev = async expr => { const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true}); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text); return r.result.result.value; };
+  const offline = on => send('Network.emulateNetworkConditions', {offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
+  const load = async () => { await send('Page.navigate', {url: BASE}); for (let i = 0; i < 50; i++) { await sleep(100); try { if (await ev('!!(window.__lg && document.readyState==="complete")')) return true; } catch (e) {} } return false; };
+  const marker = () => ev(`(document.querySelector('meta[name="lg-build"]')||{}).content||''`);
+  const plays = () => ev(`(async()=>{const L=__lg,S=L.S;S.fast=true;S.mode='auto';S.selected=new Set(['pumpkin']);L.startGame();const t=Date.now();
+    while(S.phase!=='won'){if(Date.now()-t>20000)return 'timeout in '+S.phase;if(S.phase==='roll')L.roll();await new Promise(r=>setTimeout(r,5))}return 'won'})()`);
+  const caches = () => ev(`caches.keys().then(k=>k.filter(x=>x.startsWith('lantern-garden-')).sort().join(','))`);
+  await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
+
+  try {
+    // 1. old build installed and offline-capable
+    await load();
+    await ev(`navigator.serviceWorker.ready.then(()=>new Promise(r=>{if(navigator.serviceWorker.controller)return r();navigator.serviceWorker.addEventListener('controllerchange',r)}))`);
+    const c1 = await caches();
+    c1 === 'lantern-garden-v-old' ? pass('install old', 'worker controls the page, cache ' + c1) : fail('install old', 'caches ' + c1);
+    await offline(true);
+    const okOld = await load(), m1 = okOld ? await marker() : 'did not load';
+    m1 === 'old' && (await plays()) === 'won' ? pass('old offline', 'old build loads and plays offline') : fail('old offline', 'marker ' + m1);
+    await offline(false);
+
+    // 2. publish the new build; one online visit upgrades
+    build = 'new';
+    await load();
+    let c2 = '';
+    for (let i = 0; i < 100; i++) { c2 = await caches(); if (c2 === 'lantern-garden-' + NEW_VERSION) break; await sleep(150); }
+    c2 === 'lantern-garden-' + NEW_VERSION ? pass('upgrade', `new worker took over, old cache deleted (${c2})`) : fail('upgrade', 'caches after online visit: ' + c2);
+    await load();
+    const m2 = await marker();
+    m2 === 'new' ? pass('upgrade', 'next load is the new build') : fail('upgrade', 'next load marker ' + m2);
+
+    // 3. new build offline
+    await offline(true);
+    const okNew = await load(), m3 = okNew ? await marker() : 'did not load';
+    m3 === 'new' && (await plays()) === 'won' ? pass('new offline', 'new build loads and plays offline') : fail('new offline', 'marker ' + m3);
+    if (errors.length) fail('errors', errors.join(' | '));
+  } catch (e) { fail('upgrade test', e.message); }
+
+  try { sock.close(); } catch (e) {} ch.kill(); server.close();
+  try { fs.rmSync(dir, {recursive: true, force: true}); } catch (e) {}
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll upgrade checks passed');
+  process.exit(failures ? 1 : 0);
+}
+main();
