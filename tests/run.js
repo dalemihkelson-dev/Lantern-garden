@@ -202,6 +202,20 @@ async function main() {
     s.close();
   }
 
+  // "Play again" rotates who goes first; a new game from setup starts with player 1.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const L=__lg,S=L.S,a=document.getElementById('againBtn'),out=[];S.mode='auto';
+        L.startGame(['pumpkin','cat','owl']);out.push(S.turn);for(let i=0;i<3;i++){a.click();out.push(S.turn)}
+        document.getElementById('homeBtn').click();L.startGame(['pumpkin','cat']);out.push(S.turn);
+        await new Promise(r=>setTimeout(r,1300));out.push(S.phase);return out.join()})()`);
+      r === '0,1,2,0,0,roll' ? pass('play again', 'first player rotates; new game starts with player 1') : fail('play again', 'turns ' + r);
+      if (s.errors.length) fail('play again', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('play again', e.message); }
+    s.close();
+  }
+
   // Restart during roll, a pending input, or a special-square animation.
   {
     const s = await session({w: 390, h: 800});

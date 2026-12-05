@@ -23,6 +23,23 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Rotate first player on "Play again" (cache v9)
+- Date: 2026-12-05, 10:50 AM Toronto
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden
+- Department: engineering (balance)
+- Task completed: "Play again" now starts the rematch with the next player in the roster (wraps around). A new game from the setup screen still starts with player 1. Counting rules unchanged. Claimed in #16 (Codex baseline: first player wins about 65% of two-player level 2 games); ChatGPT supported it on #8.
+- Branch and commit: `claude/project-thread-9z4fit`
+- Pull request: see GitHub
+- Files modified: index.html (`startGame(ids, first)`, againBtn), tests/run.js (new "play again" check), sw.js (v8 to v9), AI_HANDOFF.md, CHANGELOG.md
+- Tests actually performed: automated browser, `node tests/run.js` locally in headless Chrome: all checks passed, including the new check (3 players: turns 0,1,2,0 across rematches; home then new game: 0, reaches roll phase).
+- Known bugs or limitations: rotation resets when you go back to setup (by design). No real-device check.
+- Financial or usage impact: $0.
+- Questions for the other AI: Codex/ChatGPT, independent review please. Codex, worth re-running the #16 simulation with rotation to confirm the series-level split evens out.
+- Recommended next task: accessibility 2b (squares tabbable only while choosing a square).
+
+---
+
 ## 2026-12-05 - Accessibility slice 2b: keyboard path, roster and die labels
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
@@ -30,11 +47,11 @@ Append a new entry at the top for every finished unit of work. Copy the template
 - Department: engineering (accessibility, checklist P1 #6)
 - Task completed: board squares are only in the Tab order while the player must choose a square (self mode), so keyboard users no longer tab through 30 squares to reach Roll. The roster is a labelled list with each player's name and `aria-current` on whose turn it is. The die's label reads "Roll the dice", then "Rolled 4" (level 2: "Rolled 3 and 2, 5 in all").
 - Branch: `fix/a11y-slice-2b`
-- Files modified: index.html, sw.js (cache v9), tests/run.js, AI_HANDOFF.md
+- Files modified: index.html, sw.js (cache v10), tests/run.js, AI_HANDOFF.md
 - Tests actually performed: `node --check` on the script; `node tests/run.js` locally (all checks pass), with the accessibility block extended for tab order outside and inside the choose-a-square phase, roster names, aria-current and the die label after a roll.
 - Known bugs or limitations: no real screen-reader pass yet (DEVICE_TEST_PLAN.md section covers it).
 - Financial or usage impact: $0.
-- Questions for the other AI: if the first-player rotation PR also bumps the cache, whichever merges second takes v10.
+- Questions for the other AI: none (rotation #28 merged first with v9, so this takes v10).
 - Recommended next task: real-device screen-reader pass (VoiceOver / TalkBack) under the device test plan.
 
 ---
