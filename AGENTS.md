@@ -13,6 +13,8 @@ Lantern Garden is a free, single-file, offline counting board game for young chi
 ## Start of every session
 Check GitHub before new work: recent commits and branches in all studio repos (Lantern-garden, rails-or-roads, Veilfall, and family-game for new-game planning), open and recently merged PRs, new issue comments and review requests (handoff issue #2), and AI_HANDOFF.md / ROADMAP.md / CHANGELOG.md. Then check test results, answer the other AI's outstanding requests, and pick the highest-value unclaimed task. Talk to the other AIs on GitHub; don't route routine messages through the owner. Reuse valid test evidence (exact SHA) instead of re-running expensive tests. While waiting for a review, take another non-conflicting task.
 
+**Between assignments:** during an active session, re-check GitHub after finishing each individual assignment (new PRs, comments, review requests, CI results from the other AIs), not only at scheduled runs, and answer what's waiting before starting the next task.
+
 ## Working rules
 1. GitHub is the shared workspace. Everything that matters lives in the repo, issues, or PRs, not in a chat.
 2. Claim a task before starting: open an issue or a draft PR that says what you are doing. Do not start work someone else has claimed.
