@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased (branch feat/pwa-manifest)
+- Installable: web app manifest, original lantern app icon (192, 512, maskable 512, apple-touch 180, favicon 32 + SVG), theme-color and iOS web-app meta tags. Add to Home Screen now gives a proper icon and full-screen standalone mode.
+- Offline: tiny service worker (`sw.js`) precaches the game, manifest and icons (cache-first, refreshed in the background). Registered only over http(s); `index.html` still works as a single file opened directly.
+
 ## Unreleased (branch chore/move-dev-here)
 - Birthday theme is off by default. Player can set a birthday (month + day) in the cake dialog; stored only in localStorage; theme on for that day plus or minus 3 days. Removed all hard-coded dates. `#birthday` and title long-press preview kept.
 - Fix: leaving or restarting a game mid-move no longer skips the first player of the next game.

@@ -9,6 +9,12 @@ Read AGENTS.md first. This file only adds Claude-specific details.
 - Sound is WebAudio plus `speechSynthesis`; both are optional enhancements and must fail silently.
 - Birthday theme is off by default; no dates are hard-coded. The player sets a date in the cake dialog (stored locally); theme is on for that day plus or minus 3 days. `#birthday` in the URL and a 2-second title long-press toggle it for preview.
 
+## Files, icons and releasing (PWA)
+- The game is still self-contained in `index.html`; `manifest.webmanifest`, `sw.js`, `favicon.svg` and `icons/` only add install and offline support. All paths are relative (the site lives under `/Lantern-garden/`).
+- **Every release that changes any cached file must bump `CACHE_VERSION` in `sw.js`** (e.g. "v1" to "v2"). Otherwise players with the old cache keep seeing the old game until the background refresh lands (one extra visit). Bumping deletes old caches on activate. If you add a new file or icon, also add it to `FILES` in `sw.js`.
+- Icons: `icons/icon.svg` is the source (content inside the maskable safe zone). Regenerate PNGs by rendering it in headless Chrome at exact size (img at NxN in a blank page, `--screenshot --window-size=N,N`).
+- SW test: serve the repo's parent dir with a `Lantern-garden` symlink via `python3 -m http.server`, check `navigator.serviceWorker.ready`, then `Network.emulateNetworkConditions` offline, reload, and play.
+
 ## Headless testing (no playwright)
 1. Launch `/usr/bin/google-chrome --headless=new --no-sandbox --remote-debugging-port=<port> --user-data-dir=<tmp> about:blank`.
 2. Connect to the page's DevTools WebSocket from node (Node 22 has a global `WebSocket`). Use `Emulation.setDeviceMetricsOverride` for viewport (360x740, 390x800, 1024x768, 667x375), `Emulation.setEmulatedMedia` for `prefers-reduced-motion`, `Runtime.evaluate` to drive the game, `Page.captureScreenshot` for images.

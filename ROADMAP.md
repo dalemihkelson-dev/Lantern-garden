@@ -19,8 +19,8 @@ Owner TBD on every item. Priority: P0 must ship, P1 should ship, P2 nice to have
 |---|---|---|---|
 | 1 | Review and merge `chore/move-dev-here` (birthday privacy change, stale-turn fix, landscape layout) | P0 | TBD |
 | 2 | Real-device test on iOS Safari and Android Chrome (audio unlock, speech, safe areas, notch, both orientations) | P0 | TBD |
-| 3 | Add web app manifest, icon (original), theme-color, favicon for Add to Home Screen | P0 | TBD |
-| 4 | Offline guarantee: confirm works with no network after first load; consider a tiny service worker | P1 | TBD |
+| 3 | ~~Add web app manifest, icon (original), theme-color, favicon for Add to Home Screen~~ DONE (feat/pwa-manifest; real-device install check still needed under #2) | P0 | Claude |
+| 4 | ~~Offline guarantee: confirm works with no network after first load; consider a tiny service worker~~ DONE (sw.js, tested offline in headless Chrome; real-device check pending) | P1 | Claude |
 | 5 | Setup screen fits short landscape phones without scrolling (Play always visible) | P1 | TBD |
 | 6 | Allow zoom (remove `user-scalable=no`) or justify; accessibility pass (contrast, labels, screen reader basics) | P1 | TBD |
 | 7 | Speech fallback: visible/auditory cue when no voice is available; quiet-mode toggle | P1 | TBD |
