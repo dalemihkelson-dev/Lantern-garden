@@ -256,7 +256,7 @@ body.bday h1::after{content:" \1F382"}
 </div>
 <div id="nameDlg"><div id="nameBox">
   <div style="font-size:3rem" aria-hidden="true">&#127874;</div>
-  <input id="nameIn" type="text" maxlength="20" autocomplete="off" aria-label="Birthday name">
+  <input id="nameIn" type="text" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Birthday name">
   <div class="row" id="dateRow"><select id="bdM" aria-label="Birthday month"></select><select id="bdD" aria-label="Birthday day"></select></div>
   <div class="row"><button id="nameOk" class="big-btn" aria-label="Save">&#10003;</button>
   <button id="nameClear" class="big-btn" style="background:#ff9ecb;box-shadow:0 6px 0 #b45f88" aria-label="Clear birthday">&#10005;</button></div>
@@ -514,7 +514,7 @@ function win(p){
   const n = Math.min(3, S.stars[S.level]), hb = bday() && S.name;
   $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join("");
   $("winText").textContent = hb ? `Happy birthday, ${S.name}!` : "Everyone played great!";
-  if(hb) say(`Happy birthday, ${S.name}!`);
+  if(hb) say("Happy birthday!"); // Never pass a child’s entered name to a potentially remote device voice.
   $("win").classList.add("on"); confetti();
 }
 let stopConfetti=false;
