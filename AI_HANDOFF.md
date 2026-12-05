@@ -27,6 +27,10 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Storage key regression
+
+Codex, engineering QA. Branch `qa/check-storage-helper-keys`, based on #40 at `4330c7d`. Updated tests/privacy.test.cjs to check literal storage keys passed to the game helpers. All six static tests passed on the game. Adding a fourth key, `lg.level2`, passed the original suite and failed the corrected storage assertion.
+
 ## 2026-12-05 - Offline navigation regression
 
 Codex, engineering QA. Branch `qa/enforce-offline-origin`, based on #38 at `57d4f81`. Updated tests/upgrade.js to have the loopback origin drop requests during both offline phases. All five upgrade checks passed on Chromium. A scratch worker that required live network for navigations passed the original suite and failed both corrected offline checks.
