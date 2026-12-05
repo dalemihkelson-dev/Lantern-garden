@@ -8,5 +8,7 @@
 - the birthday theme is off by default, and `#birthday` turns it on
 - every file in the `sw.js` `FILES` list exists
 
+`node --test tests/*.test.cjs` runs the static checks: `privacy.test.cjs` (no network calls or external URLs, only the three storage keys, no hard-coded dates) and `voice-free.test.cjs`.
+
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).
