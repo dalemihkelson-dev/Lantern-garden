@@ -179,7 +179,7 @@ body.bday h1::after{content:" \1F382"}
   #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who.icon-only span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#who.icon-only{padding:4px 6px}
   .round-btn{width:52px;height:52px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
   #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
-#audioSettings{font-size:1rem;max-width:100%;text-align:left}#audioSettings label{display:flex;align-items:center;justify-content:space-between;gap:8px}#audioSettings input{width:110px;max-width:40vw}
+#audioOpen{position:absolute;bottom:22px;left:max(12px,calc(50% - 190px));width:64px;height:64px;border-radius:50%;font-size:2rem;background:var(--panel);color:white;border:3px solid var(--pink);padding:0}#audioSettings{font-size:1rem;width:min(88vw,360px);max-height:90vh;overflow:auto;background:var(--panel);color:white;border:2px solid var(--pink);border-radius:20px;padding:16px}#audioSettings::backdrop{background:rgba(20,14,50,.88)}#audioSettings label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}#audioSettings input{width:110px;max-width:40vw;min-height:48px}#audioClose{min-height:48px;min-width:80px;margin-top:8px}@media(max-height:500px){#audioOpen{bottom:5px;left:7px;width:48px;height:48px;font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -249,12 +249,13 @@ body.bday h1::after{content:" \1F382"}
 <!-- ===== Setup screen ===== -->
 <div id="setup" class="screen on">
   <h1>Lantern Garden</h1>
+  <button id="audioOpen" aria-label="Sound settings" aria-haspopup="dialog">&#9835;</button>
   <button id="cakeBtn" aria-label="Birthday name">&#127874;</button>
   <div id="levels" role="group" aria-label="Level"></div>
   <div id="count" role="group" aria-label="How many players"></div>
   <div id="chars"></div>
   <div id="modes"></div>
-  <details id="audioSettings"><summary>Sound settings</summary><label>Music <input id="musicLevel" type="range" min="0" max="100" value="0"></label><label>Sound effects <input id="effectsLevel" type="range" min="0" max="100" value="100"></label><label>Woodland ambience <input id="ambientLevel" type="range" min="0" max="100" value="0"></label></details>
+
   <button id="goBtn" class="big-btn" aria-label="Play">&#9654;</button>
 </div>
 
@@ -291,6 +292,7 @@ body.bday h1::after{content:" \1F382"}
   <div class="row"><button id="nameOk" class="big-btn" aria-label="Save">&#10003;</button>
   <button id="nameClear" class="big-btn" style="background:#ff9ecb;box-shadow:0 6px 0 #b45f88" aria-label="Clear birthday">&#10005;</button></div>
 </div></div>
+  <dialog id="audioSettings" aria-labelledby="audioTitle"><h2 id="audioTitle">Sound settings</h2><label>Music <input id="musicLevel" type="range" min="0" max="100" value="0"></label><label>Sound effects <input id="effectsLevel" type="range" min="0" max="100" value="100"></label><label>Woodland ambience <input id="ambientLevel" type="range" min="0" max="100" value="0"></label><button id="audioClose" type="button">Done</button></dialog>
 <canvas id="confetti"></canvas>
 
 <script>
@@ -660,6 +662,7 @@ addEventListener("resize", relayout); addEventListener("orientationchange", rela
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 $("bdM").innerHTML = '<option value="0">Month</option>' + MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
 $("bdD").innerHTML = '<option value="0">Day</option>' + Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+$("audioOpen").onclick=()=>{$("audioSettings").showModal()};$("audioClose").onclick=()=>{$("audioSettings").close()};$("audioSettings").addEventListener("close",()=>$("audioOpen").focus());
 $("cakeBtn").onclick = () => { audio(); $("nameIn").value = S.name; $("bdM").value = S.bm; $("bdD").value = S.bd; $("nameDlg").classList.add("on"); };
 const closeName = () => { $("nameDlg").classList.remove("on"); applyTheme(); renderSetup(); };
 const saveName = () => {
