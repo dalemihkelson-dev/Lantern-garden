@@ -96,6 +96,8 @@ body.bday h1::after{content:" \1F382"}
 @keyframes hop{40%{transform:translateY(-22px)}}
 #pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:clamp(6rem,24vmin,13rem);font-weight:bold;
   color:var(--amber);text-shadow:0 6px 0 #6a4fc0,0 0 30px #000;pointer-events:none;opacity:0;text-align:center;line-height:1}
+#voiceCue{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;padding:5px 12px;border-radius:14px;background:#fff;color:#302650;font-size:clamp(13px,2.4vmin,18px);font-weight:700;text-align:center;pointer-events:none;z-index:2;box-shadow:0 1px 5px #0003}
+#voiceCue:empty{display:none}
 #pop.show{animation:popin 1s ease-out}
 @keyframes popin{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
   70%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
@@ -244,9 +246,9 @@ body.bday h1::after{content:" \1F382"}
     <button id="homeBtn" class="round-btn" aria-label="Back to start">&#8962;</button>
     <div id="who"></div>
     <div id="roster"></div>
-    <button id="muteBtn" class="round-btn" aria-label="Sound on/off">&#128266;</button>
+    <button id="muteBtn" class="round-btn" aria-label="Mute sound" aria-pressed="false">&#128266;</button>
   </div>
-  <div id="boardWrap"><svg id="board" viewBox="0 0 1040 640" role="img" aria-label="Garden path with 30 squares"></svg><div id="pop"></div></div>
+  <div id="boardWrap"><svg id="board" viewBox="0 0 1040 640" role="img" aria-label="Garden path with 30 squares"></svg><div id="pop"></div><div id="voiceCue" role="status" aria-live="polite" aria-atomic="true"></div></div>
   <div id="bottom">
     <button id="die" aria-label="Roll the dice"></button>
     <div id="tally"></div>
@@ -325,9 +327,10 @@ const sfx = {
   win:   () => [0,4,7,12,16,19,24].forEach((s,k)=>tone(262*Math.pow(2,s/12),.45,"triangle",.18,k*.14))
 };
 function say(text){
+  $("voiceCue").textContent = text;
   if(S.muted || !("speechSynthesis" in window)) return;
   try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
-       u.rate = .9; u.pitch = 1.25; speechSynthesis.speak(u); }catch(e){}
+       u.rate = .95; u.pitch = 1.08; speechSynthesis.speak(u); }catch(e){}
 }
 /* ===== Saved stars + birthday name (localStorage, optional: works without it) ===== */
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -579,7 +582,7 @@ $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
-$("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { stopConfetti=true; S.turnToken=(S.turnToken||0)+1; S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
 $("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id)); };
