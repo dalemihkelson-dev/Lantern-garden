@@ -179,6 +179,7 @@ body.bday h1::after{content:" \1F382"}
   #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who.icon-only span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#who.icon-only{padding:4px 6px}
   .round-btn{width:52px;height:52px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
   #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
+#audioSettings{font-size:1rem;max-width:100%;text-align:left}#audioSettings label{display:flex;align-items:center;justify-content:space-between;gap:8px}#audioSettings input{width:110px;max-width:40vw}
 </style>
 </head>
 <body>
@@ -253,6 +254,7 @@ body.bday h1::after{content:" \1F382"}
   <div id="count" role="group" aria-label="How many players"></div>
   <div id="chars"></div>
   <div id="modes"></div>
+  <details id="audioSettings"><summary>Sound settings</summary><label>Music <input id="musicLevel" type="range" min="0" max="100" value="0"></label><label>Sound effects <input id="effectsLevel" type="range" min="0" max="100" value="100"></label><label>Woodland ambience <input id="ambientLevel" type="range" min="0" max="100" value="0"></label></details>
   <button id="goBtn" class="big-btn" aria-label="Play">&#9654;</button>
 </div>
 
@@ -325,13 +327,38 @@ function audio(){
   return actx;
 }
 function tone(freq, dur=.25, type="sine", vol=.18, delay=0){
-  if(S.muted) return; const a = audio(); if(!a) return;
+  vol*=level("effectsLevel"); if(S.muted||vol<=0) return; const a = audio(); if(!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.02);
   g.gain.exponentialRampToValueAtTime(.001, t+dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
 }
+
+/* Optional background audio: bounded scheduling, no storage or network. */
+const woodland = (()=>{// Original Lantern Garden composition, ChatGPT, 2026-12-05.
+// Study only: no timers, audio context, storage or network access.
+// Events: [beat, MIDI pitch, duration in beats, relative gain].
+const melody = [ [0,72,1.5],[2,76,1],[3,79,1],[4,81,1.5],[6,79,1],[7,76,1],
+[8,74,1.5],[10,76,1],[11,79,1],[12,76,2],[15,74,1],
+[16,72,1.5],[18,76,1],[19,79,1],[20,84,1.5],[22,81,1],[23,79,1],
+[24,76,1.5],[26,74,1],[27,72,1],[28,69,1.5],[30,72,1] ];
+const bass = [48,48,55,55,45,45,48,48].map((pitch,i)=>[i*4,pitch,3,.022]);
+const events = [...melody.map(([beat,pitch,duration])=>[beat,pitch,duration,.035]),...bass].sort((a,b)=>a[0]-b[0]);
+const study = { bpm:72, loopBeats:32, events, frequency: midi=>440*2**((midi-69)/12) };
+
+return study;})();
+let bgTimer=null,bgNodes=new Set(),bgActive=false;
+const level=id=>Number($(id).value)/100;
+function stopBackground(){bgActive=false;clearTimeout(bgTimer);bgTimer=null;for(const o of bgNodes){try{o.stop()}catch{}}bgNodes.clear();}
+function bgNote(a,p,t,d,v){if(v<=0)return;const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=woodland.frequency(p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);bgNodes.add(o);o.onended=()=>{bgNodes.delete(o);o.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.01);}
+function backgroundLoop(){if(!bgActive||S.muted||document.hidden){stopBackground();return;}const a=actx;if(!a||a.state!=="running"){stopBackground();return;}const t=a.currentTime+.05,beat=60/woodland.bpm;
+for(const [b,p,d,g] of woodland.events)bgNote(a,p,t+b*beat,d*beat,g*level("musicLevel"));
+for(const [b,p] of [[2,84],[2.22,88],[12,81],[20,86],[20.22,84]])bgNote(a,p,t+b,.2,.025*level("ambientLevel"));
+bgTimer=setTimeout(backgroundLoop,woodland.loopBeats*beat*1000);}
+function startBackground(){stopBackground();if(S.muted||document.hidden||(!level("musicLevel")&&!level("ambientLevel")))return;bgActive=true;backgroundLoop();}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground()});window.addEventListener("pagehide",stopBackground);
+
 const PENT = [0,2,4,7,9]; // pentatonic: always sounds pleasant
 const stepFreq = i => 262*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12); // rises with each count
 const sfx = {
@@ -575,7 +602,7 @@ function confetti(){
 }
 
 /* ===== Screens & setup ===== */
-function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+function show(id){ if(id!=="game")stopBackground(); document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
 function miniArt(l){
   const face=(x,pips,num)=>`<rect x="${x}" y="2" width="38" height="38" rx="8" fill="#fff"/>`+(num?`<text x="${x+19}" y="33" font-size="30" font-weight="800" text-anchor="middle" fill="#3a2f75">${num}</text>`
     : pips.map(k=>`<circle cx="${x+9+(k%3)*10}" cy="${11+Math.floor(k/3)*10}" r="3.6" fill="#3a2f75"/>`).join(""));
@@ -613,12 +640,12 @@ $("count").onclick = e => { const b=e.target.closest("[data-n]"); if(!b) return;
   const n=+b.dataset.n; S.selected = new Set(CHARS.slice(0,n).map(c=>c.id)); say(n===1?"One player":n+" players"); renderSetup(); };
 $("levels").onclick = e => { const b=e.target.closest("[data-l]"); if(!b) return; audio(); S.level=+b.dataset.l; tone(330+S.level*110,.2,"triangle",.15); renderSetup(); };
 $("modes").onclick = e => { const b=e.target.closest("[data-m]"); if(!b) return; S.mode=b.dataset.m; renderSetup(); };
-$("goBtn").onclick = () => { audio(); startGame(); };
+$("goBtn").onclick = () => { audio(); startGame(); startBackground(); };
 $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
-$("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted)stopBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
 $("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); };
