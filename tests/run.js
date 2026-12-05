@@ -148,6 +148,18 @@ async function main() {
     s.close();
   }
 
+  // Win screen: focus moves to Play again, and the stars have a text label.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const res = await s.ev(PLAY(['pumpkin'], 'tap'));
+      const r = await s.ev(`[document.activeElement && document.activeElement.id, document.getElementById('winStars').getAttribute('aria-label')]`);
+      (res === 'won' && r[0] === 'againBtn' && /of 3 stars/.test(r[1] || '')) ? pass('win screen', 'focus on Play again, stars labelled "' + r[1] + '"')
+        : fail('win screen', `result ${res}, focus ${r[0]}, stars label ${r[1]}`);
+    } catch (e) { fail('win screen', e.message); }
+    s.close();
+  }
+
   // Every counting mode and player count, plus reduced motion.
   for (const [mode, players, reduced] of [['auto', ['pumpkin'], false], ['self', ['pumpkin', 'cat'], false], ['tap', ['cat', 'owl', 'ghost'], true]]) {
     const where = `mode ${mode}, ${players.length}p${reduced ? ', reduced motion' : ''}`;
