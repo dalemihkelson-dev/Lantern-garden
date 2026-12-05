@@ -1,5 +1,5 @@
 /* Lantern Garden service worker: offline cache. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE = "lantern-garden-" + CACHE_VERSION;
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png",
