@@ -23,8 +23,14 @@ test('service worker only handles same-origin GETs',()=>{
 });
 
 test('localStorage keys are exactly lg.stars, lg.bname, lg.bdate',()=>{
- const keys=new Set(html.match(/["']lg\.[A-Za-z]+["']/g).map(k=>k.slice(1,-1)));
- assert.deepEqual([...keys].sort(),['lg.bdate','lg.bname','lg.stars']);
+ const calls = [...html.matchAll(/(?<!function )\bls(?:Get|Set)\s*\(\s*([^,)]*)/g)];
+ const keys = new Set();
+ for (const [,arg] of calls) {
+  const literal = arg.trim().match(/^(['"])([^'"]+)\1$/);
+  assert.ok(literal, 'storage helper needs a documented literal key: '+arg);
+  keys.add(literal[2]);
+ }
+ assert.deepEqual([...keys].sort(), ['lg.bdate','lg.bname','lg.stars']);
  const uses=html.match(/localStorage\.\w+\([^)]*\)/g)||[];
  assert.ok(uses.length>0 && uses.every(u=>/^localStorage\.(getItem|setItem|removeItem)\(k[,)]/.test(u)),'storage goes through the one helper: '+uses.join(' '));
 });

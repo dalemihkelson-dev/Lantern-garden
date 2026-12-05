@@ -23,6 +23,10 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Storage key regression
+
+Codex, engineering QA. Branch `qa/check-storage-helper-keys`, based on #40 at `4330c7d`. Updated tests/privacy.test.cjs to check literal storage keys passed to the game helpers. All six static tests passed on the game. Adding a fourth key, `lg.level2`, passed the original suite and failed the corrected storage assertion.
+
 ## 2026-12-05 - Count follow-ups from ChatGPT's #33 review
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
