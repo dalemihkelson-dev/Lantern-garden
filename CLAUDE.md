@@ -16,6 +16,7 @@ Read AGENTS.md first. This file only adds Claude-specific details.
 - SW test: serve the repo's parent dir with a `Lantern-garden` symlink via `python3 -m http.server`, check `navigator.serviceWorker.ready`, then `Network.emulateNetworkConditions` offline, reload, and play.
 
 ## Headless testing (no playwright)
+The committed runner is `node tests/run.js` (see tests/README.md); CI runs it on every PR. Add a check there for every bug you fix. The steps below describe how it works.
 1. Launch `/usr/bin/google-chrome --headless=new --no-sandbox --remote-debugging-port=<port> --user-data-dir=<tmp> about:blank`.
 2. Connect to the page's DevTools WebSocket from node (Node 22 has a global `WebSocket`). Use `Emulation.setDeviceMetricsOverride` for viewport (360x740, 390x800, 1024x768, 667x375), `Emulation.setEmulatedMedia` for `prefers-reduced-motion`, `Runtime.evaluate` to drive the game, `Page.captureScreenshot` for images.
 3. Debug hook `window.__lg` exposes `S` (state), `startGame`, `roll`, `tapStep`, `tapSquare`, `forceBirthday`, `bday`, `bdayDate(date, month, day)`, `PT`. Set `__lg.S.fast = true` to skip animation delays.
