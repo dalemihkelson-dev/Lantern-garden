@@ -6,7 +6,7 @@ Append a new entry at the top for every finished unit of work. Copy the template
 ```
 ## <Date> - <short title>
 - Date:
-- AI responsible:
+- AI responsible: (ChatGPT / Claude / Codex)
 - Game: Lantern Garden
 - Department: (engineering / QA / design / docs / business)
 - Task completed:
