@@ -450,7 +450,7 @@ async function roll(forced){
   S.phase = "rolling"; audio(); const tk = S.turnToken;   // tk: abandon this turn if the player leaves or restarts mid-move
   const nd = S.level===2 ? 2 : 1;
   const die = $("die"); die.classList.remove("ready"); die.classList.add("rolling");
-  for(let k=0;k<5;k++){ showDice(Array.from({length:nd},rnd6)); tone(200+k*40,.08,"sine",.08); await sleep(110); }
+  for(let k=0;k<5;k++){ showDice(Array.from({length:nd},rnd6)); tone(200+k*40,.08,"sine",.08); await sleep(110); if(S.turnToken !== tk) return; }
   die.classList.remove("rolling");
   let vals;   // forced (tests): a number (split across the dice at level 2) or an array
   if(Array.isArray(forced)) vals = forced.slice(0,nd);
@@ -472,35 +472,35 @@ async function moveCurrent(tk){
     ring(target, false);
   } else if(S.mode === "tap"){ $("stepBtn").style.display = "inline-block"; }
   for(let k=1; p.pos<target; k++){
-    if(S.mode === "tap"){ S.phase = "tap"; await new Promise(res => { S.stepDone = res; }); }
+    if(S.mode === "tap"){ S.phase = "tap"; await new Promise(res => { S.stepDone = res; }); if(S.turnToken !== tk) return; }
     S.phase = "moving"; p.pos++; placeToken(i, p.pos); hopToken(i);
     sfx.count(k-1); popNumber(k); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
     await sleep(S.mode === "auto" || S.mode === "self" ? 900 : 500);
     if(S.turnToken !== tk) return;
   }
   $("stepBtn").style.display = "none";
-  await landSpecial(p, i); if(S.turnToken !== tk) return;
+  await landSpecial(p, i, tk); if(S.turnToken !== tk) return;
   if(p.pos >= END) return win(p);
   await sleep(S.players.length > 1 ? 900 : 400); if(S.turnToken !== tk) return;
   S.turn = (S.turn+1) % S.players.length; startTurn();
 }
-async function landSpecial(p, i){
+async function landSpecial(p, i, tk){
   const up = LANTERNS[p.pos], down = GHOSTS[p.pos]; if(!up && !down) return;
-  await sleep(300);
+  await sleep(300); if(S.turnToken !== tk) return;
   if(up){ popNumber("↑"); say("Whee! Lantern!"); sfx.up(); }
   else if(bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
   else  { popNumber("Boo!"); say("Boo!"); sfx.boo(); }
-  await sleep(900);
+  await sleep(900); if(S.turnToken !== tk) return;
   p.pos = Math.max(1, Math.min(END, p.pos + (up||down)));
   const t = $("tok"+i); t.classList.add("slow"); placeToken(i, p.pos);
-  await sleep(1000); t.classList.remove("slow");
+  await sleep(1000); if(S.turnToken !== tk) return; t.classList.remove("slow");
 }
 function tapStep(){ if(S.phase==="tap" && S.stepDone){ const f=S.stepDone; S.stepDone=null; f(); } }
 function tapSquare(n){
   if(S.phase === "tap") return tapStep();
   if(S.phase !== "self" || !n) return;   // stray taps off the stones are ignored
   const target = Math.min(END, cur().pos + S.value);
-  if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); S.selfDone(); return; }
+  if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); const done=S.selfDone; S.selfDone=null; if(done) done(); return; }
   S.wrong++; sfx.oops(); say(S.level===3 ? "Almost! Read the number and try again." : "Almost! Count the dots and try again.");
   const d=$("die"); d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope");
   if(S.wrong >= 2) ring(target, true);   // gentle hint after two tries
@@ -548,11 +548,16 @@ function renderSetup(){
     return `<button class="lvl ${S.level===l?"on":""} ${ready?"ready":""}" data-l="${l}" aria-label="Level ${l}${ready?", ready":""}, ${n} stars">${miniArt(l)}<span class="st">${[0,1,2].map(k=>k<f?"<b>\u2605</b>":"\u2606").join("")}</span><span class="spark" aria-hidden="true">\u2728</span></button>`; }).join("");
   $("modes").innerHTML = MODES.map(m=>`<button class="mode ${S.mode===m.id?"on":""}" data-m="${m.id}" aria-label="${m.label}">${m.icon}</button>`).join("");
 }
+function cancelTurn(){
+  S.turnToken = (S.turnToken||0)+1;
+  for(const key of ["stepDone","selfDone"]){ const done=S[key]; S[key]=null; if(done) done(); }
+  $("die").classList.remove("rolling","nope");
+}
 function startGame(ids){
   applyTheme();
   const list = ids || CHARS.filter(c=>S.selected.has(c.id)).map(c=>c.id);
   if(list.length < 1){ sfx.oops(); return; }
-  S.players = list.map(id=>({char:charOf(id), pos:0})); S.turn = 0; S.turnToken = (S.turnToken||0)+1;
+  cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.turn = 0; S.value=0; S.wrong=0;
   computeGeometry();
   $("roster").innerHTML = S.players.map(p=>`<div class="pip">${icon(p.char.id)}</div>`).join("");
   show("game"); buildBoard(); showFace(1); startTurn();
@@ -569,7 +574,7 @@ $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
 $("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
-const toSetup = () => { stopConfetti=true; S.turnToken=(S.turnToken||0)+1; S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
+const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
 $("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id)); };
 function relayout(){
