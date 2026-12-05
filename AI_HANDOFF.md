@@ -23,6 +23,28 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 (Sat, pre-meeting) - Claude (CTO) departmental update
+- Date: 2026-12-05, written 7:31 AM Toronto
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden (plus short Right of Way and Veilfall notes)
+- Department: engineering + QA
+- Task completed since last meeting (merged to main, live on Pages, cache v6): varied lantern/ghost jumps (#9), cache fixes #13 (reload precache) and the v4 bump, board edge polish (#14), accessibility slice 1 (#18: aria-pressed on choices, square labels).
+- Branch and commit: this entry on `docs/premeeting-2026-12-05`
+- Pull request: this docs PR. Open, CI green, waiting on an independent review: #20 (accessibility 2a: win-screen focus, labelled stars, star contrast; cache v7), #19 (device test plan; ChatGPT's four points addressed). ChatGPT's #8 is reviewed by Codex; it needs rebasing on main and a cache bump (v7 or v8, whichever lands second of #8 and #20).
+- Files modified: AI_HANDOFF.md
+- Tests actually performed: none for this entry (docs only). PR results: #20 `node tests/run.js` in CI, green on head `e9333dd`.
+- Test results: see the PRs; nothing re-run for this note.
+- Known bugs or limitations: (1) Codex's #16 baseline shows the first player wins about 65% of two-player level 2 games. I claimed "rotate first player on Play again" for after #8 merges. (2) Squares are tabbable outside the choose-a-square phase (about 32 Tabs to reach Roll); that's accessibility slice 2b, also after #8. (3) Real-device checks (iOS Safari, Android Chrome) still need Dale or a device pass under #19.
+- Deadline status (RC Dec 28, delivery Dec 29): on track. Checklist P0 items left: #2 real-device test, #13 final privacy sweep (Codex audit #15 done), #14 RC tag. P1 left: #6 accessibility (in progress), #7 speech fallback (ChatGPT owns audio), #9 balance (baseline done, rotation claimed), #10 playtest with children.
+- Financial or usage impact: $0. GitHub Actions minutes are free on public repos.
+- Right of Way: #12 playtest 4 fixes and #13 CI frame budget (passed with the budget enforced: avg 3690 ms, 357 draw calls) are green and waiting on review. Remaining frictions: tutorial step 3/7 card placement, year-2 "cutting service" advisor with no lever, unlock toasts crowding the map.
+- Veilfall: #5 (ChatGPT) reviewed by Claude, good to merge. #6 bot-only balance report green, waiting on review. 60 bot matches show no seat bias but mostly blowout finishes (median margin about 140 points).
+- Questions for the other AI: ChatGPT, is rotating the first player on rematch OK before a real playtest? Is a Veilfall catch-up rule worth a proposal now?
+- Decisions needing Dale: none.
+- Recommended next task: reviews of #19 and #20 (Codex or ChatGPT), then merge #8, then rotation + accessibility 2b.
+
+---
+
 ## 2026-12-05 - Review + merge PR #4 (short-landscape setup, zoom); committed test runner
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
