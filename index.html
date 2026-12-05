@@ -323,7 +323,7 @@ const icon = id => `<svg viewBox="0 0 100 100"><use href="#ch-${id}"/></svg>`;
 let actx = null;
 function audio(){
   if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
-  if(actx && actx.state === "suspended") actx.resume();
+  if(actx && actx.state === "suspended") actx.resume().catch(()=>{});
   return actx;
 }
 function tone(freq, dur=.25, type="sine", vol=.18, delay=0){
@@ -348,16 +348,18 @@ const events = [...melody.map(([beat,pitch,duration])=>[beat,pitch,duration,.035
 const study = { bpm:72, loopBeats:32, events, frequency: midi=>440*2**((midi-69)/12) };
 
 return study;})();
-let bgTimer=null,bgNodes=new Set(),bgActive=false;
+let bgTimer=null,bgNodes=new Set(),bgActive=false,bgGeneration=0;
 const level=id=>Number($(id).value)/100;
-function stopBackground(){bgActive=false;clearTimeout(bgTimer);bgTimer=null;for(const o of bgNodes){try{o.stop()}catch{}}bgNodes.clear();}
+function stopBackground(){bgGeneration++;bgActive=false;clearTimeout(bgTimer);bgTimer=null;for(const o of bgNodes){try{o.stop()}catch{}}bgNodes.clear();}
 function bgNote(a,p,t,d,v){if(v<=0)return;const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=woodland.frequency(p);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);bgNodes.add(o);o.onended=()=>{bgNodes.delete(o);o.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.01);}
 function backgroundLoop(){if(!bgActive||S.muted||document.hidden){stopBackground();return;}const a=actx;if(!a||a.state!=="running"){stopBackground();return;}const t=a.currentTime+.05,beat=60/woodland.bpm;
 for(const [b,p,d,g] of woodland.events)bgNote(a,p,t+b*beat,d*beat,g*level("musicLevel"));
 for(const [b,p] of [[2,84],[2.22,88],[12,81],[20,86],[20.22,84]])bgNote(a,p,t+b,.2,.025*level("ambientLevel"));
 bgTimer=setTimeout(backgroundLoop,woodland.loopBeats*beat*1000);}
-function startBackground(){stopBackground();if(S.muted||document.hidden||(!level("musicLevel")&&!level("ambientLevel")))return;bgActive=true;backgroundLoop();}
+async function startBackground(){stopBackground();const token=bgGeneration;if(S.muted||document.hidden||(!level("musicLevel")&&!level("ambientLevel"))||!$("game").classList.contains("on"))return;try{const a=audio();if(!a)return;if(a.state==="suspended")await a.resume();if(token!==bgGeneration||S.muted||document.hidden||!$("game").classList.contains("on")||a.state!=="running")return;bgActive=true;backgroundLoop();}catch{if(token===bgGeneration)stopBackground();}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground()});window.addEventListener("pagehide",stopBackground);
+// Resume only on an explicit game interaction after returning from background.
+$("game").addEventListener("click",()=>{if(!bgActive&&!S.muted&&!document.hidden)startBackground()});
 
 const PENT = [0,2,4,7,9]; // pentatonic: always sounds pleasant
 const stepFreq = i => 262*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5))/12); // rises with each count
@@ -645,10 +647,10 @@ $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
-$("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted)stopBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted)stopBackground(); else startBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
-$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); };
+$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); startBackground(); };
 function relayout(){
   if(layoutPortrait() === PORTRAIT || !S.players.length) return;
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
