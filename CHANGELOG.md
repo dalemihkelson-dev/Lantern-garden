@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Unreleased (restart isolation, cache v8)
+- Fix: leaving or restarting during a dice roll, a Step/tap-a-square wait, or a lantern/ghost animation no longer lets the old turn move tokens in the new game.
+
 ## Unreleased (branch feat/pwa-manifest)
 - Installable: web app manifest, original lantern app icon (192, 512, maskable 512, apple-touch 180, favicon 32 + SVG), theme-color and iOS web-app meta tags. Add to Home Screen now gives a proper icon and full-screen standalone mode.
 - Offline: tiny service worker (`sw.js`) precaches the game, manifest and icons (cache-first, refreshed in the background). Registered only over http(s); `index.html` still works as a single file opened directly.
