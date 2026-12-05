@@ -52,6 +52,9 @@ h1{margin:.2em 0;font-size:clamp(2rem,6vw,3.6rem);color:var(--amber);letter-spac
 #nameBox{background:var(--panel);border-radius:28px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(92vw,480px)}
 #nameIn{width:100%;height:72px;font:700 2rem system-ui,sans-serif;border-radius:20px;border:4px solid var(--pink);padding:0 16px;text-align:center;user-select:text;color:#2b2160}
 #nameBox .row{display:flex;gap:20px}
+#nameBox{max-height:96vh;overflow:auto}
+#dateRow{width:100%;gap:12px}
+#dateRow select{flex:1 1 0;min-width:0;height:72px;font:700 1.5rem system-ui,sans-serif;border-radius:20px;border:4px solid var(--pink);color:#2b2160;background:#fff;padding:0 8px;text-align:center}
 /* Birthday theme: pink accent, bunting strip, balloons + cake on the board */
 body.bday{--amber:#ffc2e6;--pink:#ffe27a}
 body.bday .screen::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;pointer-events:none;
@@ -106,7 +109,7 @@ body.bday h1::after{content:" \1F382"}
 #tally b.b2{border-color:var(--pink)}#tally b.b2.done{background:var(--pink)}
 #stepBtn{display:none}
 /* Wide screens (iPad/laptop landscape): board left, die column right so the board stays big */
-@media (orientation:landscape) and (min-width:700px){
+@media (orientation:landscape) and (min-width:560px){
   #game{display:none;grid-template-columns:1fr 230px;grid-template-rows:auto 1fr;gap:8px}
   #game.on{display:grid}
   #top{grid-column:1/3}#boardWrap{grid-column:1;grid-row:2}
@@ -121,11 +124,14 @@ body.bday h1::after{content:" \1F382"}
 #win h2{font-size:clamp(2rem,7vw,4rem);margin:.2em;text-align:center;color:var(--amber)}
 #win .row{display:flex;gap:20px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:6}
+/* Short phones: keep the Play button on screen without scrolling */
+@media (max-height:780px){.char-card{width:min(31vw,120px);border-width:5px;border-radius:22px}#chars{margin:6px;gap:min(3vw,14px)}
+  .cnt{height:68px}.mode{height:80px}.lvl{min-height:92px}h1{margin:.1em}#cakeBtn{bottom:12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{transition:none}}
 @media (max-width:600px){#tally{max-width:130px;gap:6px;min-height:0}#tally b{width:24px;height:24px;border-width:3px}#stepBtn{min-width:84px;min-height:72px;padding:0 20px;font-size:2rem}
   #bottom{gap:12px}#top,#bottom{min-height:72px;gap:6px}#who{padding:4px 12px 4px 6px;gap:6px;min-width:0;flex:0 1 auto}
   #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .round-btn{width:46px;height:46px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
+  .round-btn{width:52px;height:52px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
   #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
 </style>
 </head>
@@ -223,8 +229,9 @@ body.bday h1::after{content:" \1F382"}
 <div id="nameDlg"><div id="nameBox">
   <div style="font-size:3rem" aria-hidden="true">&#127874;</div>
   <input id="nameIn" type="text" maxlength="20" autocomplete="off" aria-label="Birthday name">
+  <div class="row" id="dateRow"><select id="bdM" aria-label="Birthday month"></select><select id="bdD" aria-label="Birthday day"></select></div>
   <div class="row"><button id="nameOk" class="big-btn" aria-label="Save">&#10003;</button>
-  <button id="nameClear" class="big-btn" style="background:#ff9ecb;box-shadow:0 6px 0 #b45f88" aria-label="Clear name">&#10005;</button></div>
+  <button id="nameClear" class="big-btn" style="background:#ff9ecb;box-shadow:0 6px 0 #b45f88" aria-label="Clear birthday">&#10005;</button></div>
 </div></div>
 <canvas id="confetti"></canvas>
 
@@ -288,8 +295,16 @@ function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; 
 function lsSet(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }
 try{ const st = JSON.parse(lsGet("lg.stars")||"null"); if(st) [1,2,3].forEach(l=>{ S.stars[l] = Math.max(0, Math.min(999, +st[l]||0)); }); }catch(e){}
 S.name = (lsGet("lg.bname")||"").slice(0,20);
-/* Birthday week: Dec 26 - Jan 1 (local date). Long-press the title 2s toggles it; #birthday in the URL previews it. */
-function bdayDate(d=new Date()){ const m=d.getMonth(), day=d.getDate(); return (m===11 && day>=26) || (m===0 && day===1); }
+/* Birthday theme: OFF unless a birthday (month+day) is saved on this device; then ON for that day +/- 3 days.
+   Long-press the title 2s toggles it; #birthday in the URL previews it. No dates are hard-coded. */
+S.bm = 0; S.bd = 0;
+(function(){ const v=(lsGet("lg.bdate")||"").split("-").map(Number); if(v.length===2 && v[0]>=1 && v[0]<=12 && v[1]>=1 && v[1]<=31){ S.bm=v[0]; S.bd=v[1]; } })();
+function bdayDate(d=new Date(), m=S.bm, day=S.bd){
+  if(!m || !day) return false;
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  for(const y of [d.getFullYear()-1, d.getFullYear(), d.getFullYear()+1]){
+    const b = new Date(y, m-1, day).getTime(); if(Math.abs(t-b) <= 3*864e5+36e5) return true; }
+  return false; }
 const bday = () => S.bdayOverride!==null ? S.bdayOverride : bdayDate();
 function applyTheme(){ document.body.classList.toggle("bday", bday()); }
 if(location.hash.toLowerCase()==="#birthday") S.bdayOverride = true;
@@ -303,13 +318,13 @@ function layoutPortrait(){ return innerHeight > innerWidth; }
 function computeGeometry(){
   PORTRAIT = layoutPortrait();
   const cols = PORTRAIT ? 5 : 6;
-  VW = PORTRAIT ? 640 : 1040; VH = PORTRAIT ? 1000 : 640;
+  VW = PORTRAIT ? 640 : 1040; VH = PORTRAIT ? 1000 : 700;
   for(let n=1; n<=END; n++){
     const r = Math.floor((n-1)/cols), c0 = (n-1)%cols, c = r%2 ? cols-1-c0 : c0;
-    PT[n] = PORTRAIT ? {x:100+c*110, y:120+r*152+12*Math.sin(c*1.3+r)}
-                     : {x:150+c*150, y:90+r*115+14*Math.sin(c*1.3+r)};
+    PT[n] = PORTRAIT ? {x:120+c*100, y:120+r*152+12*Math.sin(c*1.3+r)}
+                     : {x:170+c*150, y:130+r*115+14*Math.sin(c*1.3+r)};
   }
-  PT[0] = {x: PORTRAIT ? 50 : 50, y: PT[1].y};
+  PT[0] = {x: PORTRAIT ? 50 : 70, y: PT[1].y};
 }
 computeGeometry();
 
@@ -321,15 +336,15 @@ function buildBoard(){
   [[.08,.06],[.29,.04],[.5,.08],[.67,.035],[.83,.11],[.14,.94],[.58,.95],[.9,.92],[.05,.5],[.95,.5]].forEach(([a,b])=>h+=`<circle cx="${a*VW}" cy="${b*VH}" r="3.5" fill="#fff" opacity=".7"/>`);
   [[.04,.9],[.25,.97],[.5,.94],[.77,.98],[.96,.92]].forEach(([a,b])=>h+=`<ellipse cx="${a*VW}" cy="${b*VH}" rx="90" ry="40" fill="#1c5a56"/>`);
   h += `<polyline points="${PT.map(p=>p.x+","+p.y).join(" ")}" fill="none" stroke="#5fe0cf" stroke-opacity=".35" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`;
-  h += `<text x="50" y="${PT[0].y+62}" font-size="28" text-anchor="middle" fill="#cbb8ff">&#9873;</text>`;
+  h += `<text x="${PT[0].x}" y="${PT[0].y+62}" font-size="28" text-anchor="middle" fill="#cbb8ff">&#9873;</text>`;
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
     const fill = fin ? "#ffd36e" : lan ? "#7a5a1f" : gho ? "#5b3d9e" : "#3b2f63";
     h += `<g data-n="${n}" role="button" aria-label="Square ${n}" tabindex="0">
       <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
-    if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+44}" y="${y-20}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
-    if(gho) h += `<use href="#ch-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+44}" y="${y-20}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
+    if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
+    if(gho) h += `<use href="#ch-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
     if(lan && bday()) h += `<g class="balloons"><path d="M${x-26} ${y-46}L${x-48} ${y-54}M${x-26} ${y-46}L${x-37} ${y-67}" stroke="#fff" stroke-width="2" opacity=".7"/>
       <ellipse cx="${x-50}" cy="${y-62}" rx="9" ry="11" fill="#ff7eb6"/><ellipse cx="${x-38}" cy="${y-76}" rx="9" ry="11" fill="#5fe0cf"/></g>`;
     if(fin) h += bday() ? `<use href="#cake" x="${x-36}" y="${y-110}" width="72" height="72"/>` : `<use href="#lantern" x="${x-30}" y="${y-100}" width="60" height="60"/>`;
@@ -404,7 +419,7 @@ async function startTurn(){
 const rnd6 = () => 1+Math.floor(Math.random()*6);
 async function roll(forced){
   if(S.phase !== "roll") return;
-  S.phase = "rolling"; audio();
+  S.phase = "rolling"; audio(); const tk = S.turnToken;   // tk: abandon this turn if the player leaves or restarts mid-move
   const nd = S.level===2 ? 2 : 1;
   const die = $("die"); die.classList.remove("ready"); die.classList.add("rolling");
   for(let k=0;k<5;k++){ showDice(Array.from({length:nd},rnd6)); tone(200+k*40,.08,"sine",.08); await sleep(110); }
@@ -417,13 +432,15 @@ async function roll(forced){
   S.wrong = 0;
   setTally(S.level===3 && S.mode==="self" ? 0 : S.value, 0, nd===2 ? vals[0] : 0);  // numeral + self: no circles to count
   if(S.level===3 && S.mode!=="self"){ say(String(S.value)); await sleep(1100); }
-  await sleep(500); await moveCurrent();
+  if(S.turnToken !== tk) return;
+  await sleep(500); if(S.turnToken !== tk) return; await moveCurrent(tk);
 }
-async function moveCurrent(){
+async function moveCurrent(tk){
   const p = cur(), i = S.turn, target = Math.min(END, p.pos + S.value);
   if(S.mode === "self"){
     S.phase = "self"; say(S.level===3 ? "Read the number. Tap the square!" : S.level===2 ? "Count all the dots. Tap the square!" : "Count the dots. Tap the square!");
     await new Promise(res => { S.selfDone = res; });  // resolved by tapSquare() on the right square
+    if(S.turnToken !== tk) return;
     ring(target, false);
   } else if(S.mode === "tap"){ $("stepBtn").style.display = "inline-block"; }
   for(let k=1; p.pos<target; k++){
@@ -431,11 +448,12 @@ async function moveCurrent(){
     S.phase = "moving"; p.pos++; placeToken(i, p.pos); hopToken(i);
     sfx.count(k-1); popNumber(k); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
     await sleep(S.mode === "auto" || S.mode === "self" ? 900 : 500);
+    if(S.turnToken !== tk) return;
   }
   $("stepBtn").style.display = "none";
-  await landSpecial(p, i);
+  await landSpecial(p, i); if(S.turnToken !== tk) return;
   if(p.pos >= END) return win(p);
-  await sleep(S.players.length > 1 ? 900 : 400);
+  await sleep(S.players.length > 1 ? 900 : 400); if(S.turnToken !== tk) return;
   S.turn = (S.turn+1) % S.players.length; startTurn();
 }
 async function landSpecial(p, i){
@@ -452,7 +470,7 @@ async function landSpecial(p, i){
 function tapStep(){ if(S.phase==="tap" && S.stepDone){ const f=S.stepDone; S.stepDone=null; f(); } }
 function tapSquare(n){
   if(S.phase === "tap") return tapStep();
-  if(S.phase !== "self") return;
+  if(S.phase !== "self" || !n) return;   // stray taps off the stones are ignored
   const target = Math.min(END, cur().pos + S.value);
   if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); S.selfDone(); return; }
   S.wrong++; sfx.oops(); say(S.level===3 ? "Almost! Read the number and try again." : "Almost! Count the dots and try again.");
@@ -523,7 +541,7 @@ $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
 $("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
-const toSetup = () => { stopConfetti=true; S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
+const toSetup = () => { stopConfetti=true; S.turnToken=(S.turnToken||0)+1; S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
 $("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id)); };
 function relayout(){
@@ -531,12 +549,20 @@ function relayout(){
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
 }
 addEventListener("resize", relayout); addEventListener("orientationchange", relayout);
-/* Birthday name (saved only in localStorage) */
-$("cakeBtn").onclick = () => { audio(); $("nameIn").value = S.name; $("nameDlg").classList.add("on"); setTimeout(()=>$("nameIn").focus(), 50); };
-const saveName = () => { S.name = $("nameIn").value.trim().slice(0,20); lsSet("lg.bname", S.name || null); $("nameDlg").classList.remove("on"); };
+/* Birthday name + date (saved only in localStorage) */
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+$("bdM").innerHTML = '<option value="0">Month</option>' + MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
+$("bdD").innerHTML = '<option value="0">Day</option>' + Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+$("cakeBtn").onclick = () => { audio(); $("nameIn").value = S.name; $("bdM").value = S.bm; $("bdD").value = S.bd; $("nameDlg").classList.add("on"); };
+const closeName = () => { $("nameDlg").classList.remove("on"); applyTheme(); renderSetup(); };
+const saveName = () => {
+  S.name = $("nameIn").value.trim().slice(0,20); lsSet("lg.bname", S.name || null);
+  const m=+$("bdM").value, d=+$("bdD").value;
+  if(m && d){ S.bm=m; S.bd=Math.min(d, new Date(2024,m,0).getDate()); lsSet("lg.bdate", S.bm+"-"+S.bd); } else { S.bm=S.bd=0; lsSet("lg.bdate", null); }
+  closeName(); };
 $("nameOk").onclick = saveName;
 $("nameIn").addEventListener("keydown", e => { if(e.key==="Enter") saveName(); });
-$("nameClear").onclick = () => { S.name=""; $("nameIn").value=""; lsSet("lg.bname", null); $("nameDlg").classList.remove("on"); };
+$("nameClear").onclick = () => { S.name=""; S.bm=S.bd=0; $("nameIn").value=""; lsSet("lg.bname", null); lsSet("lg.bdate", null); closeName(); };
 /* Hidden: long-press the title for 2s toggles the birthday theme */
 (function(){ let t=null; const h=document.querySelector("#setup h1");
   const stop=()=>{ clearTimeout(t); t=null; };
