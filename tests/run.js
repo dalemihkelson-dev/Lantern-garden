@@ -106,9 +106,10 @@ async function main() {
       if (SHOTS) await s.shot(path.join(SHOTS, `setup-${where}.png`));
       const b = await s.ev(`(async()=>{__lg.S.selected=new Set(['pumpkin','cat','owl','ghost']);__lg.startGame();await new Promise(r=>setTimeout(r,500));
         const q=document.getElementById('board').getBoundingClientRect(),t=document.getElementById('top').getBoundingClientRect();
-        return {top:Math.round(q.top),bottom:Math.round(q.bottom),h:Math.round(q.height),barBottom:Math.round(t.bottom),ih:innerHeight}})()`);
-      (b.h > 100 && b.bottom <= b.ih + 1 && b.top >= b.barBottom - 1) ? pass(where + ' board', `fits (${b.top}-${b.bottom} of ${b.ih}px)`)
-        : fail(where + ' board', `board ${b.top}-${b.bottom} (h ${b.h}) vs top bar bottom ${b.barBottom}, viewport ${b.ih}`);
+        const clip=[...document.querySelectorAll('.tok')].filter(e=>{const r=e.getBoundingClientRect();return r.left<q.left-1||r.right>q.right+1||r.top<q.top-1}).length;
+        return {top:Math.round(q.top),bottom:Math.round(q.bottom),h:Math.round(q.height),barBottom:Math.round(t.bottom),ih:innerHeight,clip}})()`);
+      (b.h > 100 && b.bottom <= b.ih + 1 && b.top >= b.barBottom - 1 && !b.clip) ? pass(where + ' board', `fits (${b.top}-${b.bottom} of ${b.ih}px)`)
+        : fail(where + ' board', `board ${b.top}-${b.bottom} (h ${b.h}) vs top bar bottom ${b.barBottom}, viewport ${b.ih}, ${b.clip} start token(s) clipped`);
       // Controls on screen at every level, including level 2's two tall dice and the Step button.
       const ctl = await s.ev(`(async()=>{const L=__lg,S=L.S,bad=[];
         // Worst case: 4 players, biggest roll (level 2 [6,6] shows 12 tally circles).
