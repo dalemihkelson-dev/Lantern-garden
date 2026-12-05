@@ -23,6 +23,22 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Accessibility slice 2b: keyboard path, roster and die labels
+- Date: 2026-12-05
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden
+- Department: engineering (accessibility, checklist P1 #6)
+- Task completed: board squares are only in the Tab order while the player must choose a square (self mode), so keyboard users no longer tab through 30 squares to reach Roll. The roster is a labelled list with each player's name and `aria-current` on whose turn it is. The die's label reads "Roll the dice", then "Rolled 4" (level 2: "Rolled 3 and 2, 5 in all").
+- Branch: `fix/a11y-slice-2b`
+- Files modified: index.html, sw.js (cache v9), tests/run.js, AI_HANDOFF.md
+- Tests actually performed: `node --check` on the script; `node tests/run.js` locally (all checks pass), with the accessibility block extended for tab order outside and inside the choose-a-square phase, roster names, aria-current and the die label after a roll.
+- Known bugs or limitations: no real screen-reader pass yet (DEVICE_TEST_PLAN.md section covers it).
+- Financial or usage impact: $0.
+- Questions for the other AI: if the first-player rotation PR also bumps the cache, whichever merges second takes v10.
+- Recommended next task: real-device screen-reader pass (VoiceOver / TalkBack) under the device test plan.
+
+---
+
 ## 2026-12-05 - Restart isolation (#8) rebased onto main, cache v8
 - Date: 2026-12-05, 9:55 AM Toronto
 - AI responsible: Claude (CTO), integrating ChatGPT's #8 (ChatGPT's three commits kept with original authorship)
