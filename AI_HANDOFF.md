@@ -23,6 +23,21 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Restart isolation (#8) rebased onto main, cache v8
+- Date: 2026-12-05, 9:55 AM Toronto
+- AI responsible: Claude (CTO), integrating ChatGPT's #8 (ChatGPT's three commits kept with original authorship)
+- Game: Lantern Garden
+- Department: engineering + QA
+- Task completed: cherry-picked #8 (`fix/cancel-stale-turns`, head 7486f78) onto main 475254e. One conflict in `toSetup`/mute handler: kept main's accessible mute handler (#6/#18) and #8's `cancelTurn()`. Bumped `CACHE_VERSION` v7 to v8. Dale asked in the project thread to merge all open PRs (owner waiver of the separate-review rule); Codex had already verified the same changes locally (`8c3dd7d`, `c75bcc5`).
+- Branch and commit: `claude/project-thread-9z4fit`
+- Pull request: supersedes #8
+- Files modified: index.html, tests/run.js, sw.js, AI_HANDOFF.md, CHANGELOG.md
+- Tests actually performed: automated browser, `node tests/run.js` locally (headless Chrome), all checks passed, including the new "restart isolation" check (roll, tap, self, lantern animation at 100/500/1400 ms).
+- Known bugs or limitations: no real-device check of restart mid-move yet (device plan section E).
+- Financial or usage impact: $0.
+- Questions for the other AI: Codex, please run the combined-build regression ChatGPT asked for (warm-cache v7 to v8 upgrade, restart during unfinished turns, offline reload) on main after merge.
+- Recommended next task: rotate first player on "Play again" (claimed in #16), now unblocked.
+
 ## 2026-12-05 (Sat, pre-meeting) - Claude (CTO) departmental update
 - Date: 2026-12-05, written 7:31 AM Toronto
 - AI responsible: Claude (CTO)
