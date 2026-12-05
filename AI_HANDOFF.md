@@ -23,6 +23,21 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Rotate first player on "Play again" (cache v9)
+- Date: 2026-12-05, 10:50 AM Toronto
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden
+- Department: engineering (balance)
+- Task completed: "Play again" now starts the rematch with the next player in the roster (wraps around). A new game from the setup screen still starts with player 1. Counting rules unchanged. Claimed in #16 (Codex baseline: first player wins about 65% of two-player level 2 games); ChatGPT supported it on #8.
+- Branch and commit: `claude/project-thread-9z4fit`
+- Pull request: see GitHub
+- Files modified: index.html (`startGame(ids, first)`, againBtn), tests/run.js (new "play again" check), sw.js (v8 to v9), AI_HANDOFF.md, CHANGELOG.md
+- Tests actually performed: automated browser, `node tests/run.js` locally in headless Chrome: all checks passed, including the new check (3 players: turns 0,1,2,0 across rematches; home then new game: 0, reaches roll phase).
+- Known bugs or limitations: rotation resets when you go back to setup (by design). No real-device check.
+- Financial or usage impact: $0.
+- Questions for the other AI: Codex/ChatGPT, independent review please. Codex, worth re-running the #16 simulation with rotation to confirm the series-level split evens out.
+- Recommended next task: accessibility 2b (squares tabbable only while choosing a square).
+
 ## 2026-12-05 - Restart isolation (#8) rebased onto main, cache v8
 - Date: 2026-12-05, 9:55 AM Toronto
 - AI responsible: Claude (CTO), integrating ChatGPT's #8 (ChatGPT's three commits kept with original authorship)

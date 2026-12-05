@@ -570,11 +570,12 @@ function cancelTurn(){
   for(const key of ["stepDone","selfDone"]){ const done=S[key]; S[key]=null; if(done) done(); }
   $("die").classList.remove("rolling","nope");
 }
-function startGame(ids){
+function startGame(ids, first){
   applyTheme();
   const list = ids || CHARS.filter(c=>S.selected.has(c.id)).map(c=>c.id);
   if(list.length < 1){ sfx.oops(); return; }
-  cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.turn = 0; S.value=0; S.wrong=0;
+  cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.value=0; S.wrong=0;
+  S.first = (first||0) % list.length; S.turn = S.first;   // Play again: the next player in the roster goes first (fairness)
   computeGeometry();
   $("roster").innerHTML = S.players.map(p=>`<div class="pip">${icon(p.char.id)}</div>`).join("");
   show("game"); buildBoard(); showFace(1); startTurn();
@@ -593,7 +594,7 @@ $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ 
 $("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
-$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id)); };
+$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); };
 function relayout(){
   if(layoutPortrait() === PORTRAIT || !S.players.length) return;
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
