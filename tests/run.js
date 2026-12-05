@@ -130,6 +130,24 @@ async function main() {
     s.close();
   }
 
+  // Accessibility basics: every button has a name; setup toggles expose aria-pressed that matches the selection; squares describe specials.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const nm=e=>(e.getAttribute('aria-label')||e.textContent||'').trim();const bad=[];
+        document.querySelectorAll('button').forEach(b=>{if(!nm(b))bad.push('unnamed '+(b.id||b.className))});
+        document.querySelectorAll('#setup .cnt,#setup .char-card,#setup .lvl,#setup .mode').forEach(b=>{if(b.getAttribute('aria-pressed')!==String(b.classList.contains('on')))bad.push('aria-pressed '+nm(b))});
+        document.querySelector('#chars .char-card:not(.on)').click();await new Promise(r=>setTimeout(r,50));
+        document.querySelectorAll('#setup .char-card').forEach(b=>{if(b.getAttribute('aria-pressed')!==String(b.classList.contains('on')))bad.push('aria-pressed after tap '+nm(b))});
+        __lg.S.selected=new Set(['pumpkin']);__lg.startGame();await new Promise(r=>setTimeout(r,500));
+        const labels=[...document.querySelectorAll('#board [data-n]')].map(g=>g.getAttribute('aria-label'));
+        if(!labels.some(l=>/lantern, up [0-9]/.test(l))||!labels.some(l=>/ghost, back [0-9]/.test(l))||!/finish/.test(labels[29]||''))bad.push('square labels: '+labels.filter(l=>l.includes(',')).join('|'));
+        return bad})()`);
+      r.length ? fail('accessibility', r.join('; ')) : pass('accessibility', 'buttons named, aria-pressed in sync, squares describe lanterns/ghosts/finish');
+    } catch (e) { fail('accessibility', e.message); }
+    s.close();
+  }
+
   // Every counting mode and player count, plus reduced motion.
   for (const [mode, players, reduced] of [['auto', ['pumpkin'], false], ['self', ['pumpkin', 'cat'], false], ['tap', ['cat', 'owl', 'ghost'], true]]) {
     const where = `mode ${mode}, ${players.length}p${reduced ? ', reduced motion' : ''}`;
