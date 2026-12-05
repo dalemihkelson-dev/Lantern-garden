@@ -109,6 +109,15 @@ async function main() {
         return {top:Math.round(q.top),bottom:Math.round(q.bottom),h:Math.round(q.height),barBottom:Math.round(t.bottom),ih:innerHeight}})()`);
       (b.h > 100 && b.bottom <= b.ih + 1 && b.top >= b.barBottom - 1) ? pass(where + ' board', `fits (${b.top}-${b.bottom} of ${b.ih}px)`)
         : fail(where + ' board', `board ${b.top}-${b.bottom} (h ${b.h}) vs top bar bottom ${b.barBottom}, viewport ${b.ih}`);
+      // Controls on screen at every level, including level 2's two tall dice and the Step button.
+      const ctl = await s.ev(`(async()=>{const L=__lg,S=L.S,bad=[];
+        for(const lvl of [1,2,3]){S.level=lvl;S.mode='tap';S.fast=false;L.startGame(['pumpkin','cat']);
+          await new Promise(r=>setTimeout(r,1300));L.roll(lvl===2?[3,4]:3);await new Promise(r=>setTimeout(r,lvl===3?3200:1700));
+          for(const id of ['die','stepBtn','homeBtn','muteBtn']){const e=document.getElementById(id),q=e.getBoundingClientRect();
+            if(getComputedStyle(e).display==='none'||!q.width){bad.push('L'+lvl+' '+id+' hidden');continue}
+            if(q.top<-1||q.left<-1||q.bottom>innerHeight+1||q.right>innerWidth+1)bad.push('L'+lvl+' '+id+' off screen')}}
+        S.level=1;return bad})()`);
+      ctl.length ? fail(where + ' controls', ctl.join(', ')) : pass(where + ' controls', 'die, Step, home and mute on screen at levels 1-3');
       const res = await s.ev(PLAY(['pumpkin', 'cat', 'owl', 'ghost'], 'tap'));
       res === 'won' ? pass(where + ' play', '4 players, tap mode, reached the end') : fail(where + ' play', res);
       if (SHOTS) await s.shot(path.join(SHOTS, `end-${where}.png`));
