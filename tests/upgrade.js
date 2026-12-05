@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 // Warm offline upgrade test for the service worker. No dependencies (Node 22+, Chrome).
+// SYNTHETIC: the "old" build is today's files with a rewritten cache version, not real earlier
+// release assets. It proves the cache-swap mechanics only; the real prior-release/device check
+// stays in DEVICE_TEST_PLAN.md.
 // 1. Serve an "old" build (same files, CACHE_VERSION "v-old", marker "old"), install it, play offline.
 // 2. Switch the server to the real build, reload online once: the new worker must install, take over
 //    and delete the old cache, and the next load must be the new build.
@@ -62,7 +65,10 @@ async function main() {
   await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
   let id = 0; const pend = {}; const errors = [];
   sock.onmessage = m => { const d = JSON.parse(m.data); if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.text); };
-  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
+  // Every CDP request is bounded so a broken registration fails the run instead of hanging CI.
+  const send = (method, params = {}, ms = 15000) => new Promise((r, j) => { const i = ++id;
+    const t = setTimeout(() => { delete pend[i]; j(new Error(`CDP ${method} timed out after ${ms} ms`)); }, ms);
+    pend[i] = d => { clearTimeout(t); r(d); }; sock.send(JSON.stringify({id: i, method, params})); });
   const ev = async expr => { const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true}); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text); return r.result.result.value; };
   const offline = async on => {
     // A service worker can still reach the origin when only its page target is offline.
@@ -79,7 +85,9 @@ async function main() {
   try {
     // 1. old build installed and offline-capable
     await load();
-    await ev(`navigator.serviceWorker.ready.then(()=>new Promise(r=>{if(navigator.serviceWorker.controller)return r();navigator.serviceWorker.addEventListener('controllerchange',r)}))`);
+    const ctl = await ev(`Promise.race([navigator.serviceWorker.ready.then(()=>new Promise(r=>{if(navigator.serviceWorker.controller)return r('ok');navigator.serviceWorker.addEventListener('controllerchange',()=>r('ok'))})),
+      new Promise(r=>setTimeout(()=>r('timeout'),10000))])`);
+    if (ctl !== 'ok') throw new Error('service worker did not take control within 10 s');
     const c1 = await caches();
     c1 === 'lantern-garden-v-old' ? pass('install old', 'worker controls the page, cache ' + c1) : fail('install old', 'caches ' + c1);
     await offline(true);
@@ -109,4 +117,6 @@ async function main() {
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll upgrade checks passed');
   process.exit(failures ? 1 : 0);
 }
+// Whole-run watchdog: never let CI hang on this test.
+setTimeout(() => { console.log('FAIL watchdog: upgrade test exceeded 120 s'); process.exit(1); }, 120000).unref();
 main();

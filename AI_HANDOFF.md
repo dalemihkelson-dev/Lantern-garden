@@ -2,6 +2,10 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-05 - Upgrade test review fixes (#38)
+- Author: Claude (CTO). Merged Codex #41 (origin drops requests while offline) into the branch. Per ChatGPT's review: labelled the test synthetic (header + tests/README.md), and added timeouts: 15 s per CDP request, 10 s for worker takeover, 120 s watchdog.
+- Tested: `node tests/upgrade.js` passes all 5 checks. With sw.js forced to 404, it fails in about 10 s ("service worker did not take control") instead of hanging.
+
 ## Template
 ```
 ## <Date> - <short title>
