@@ -1,12 +1,15 @@
-/* Lantern Garden service worker: offline cache. Bump CACHE_VERSION on every release. */
-const CACHE_VERSION = "v3";
+/* Lantern Garden service worker: offline cache. Bump CACHE_VERSION in any release that changes a cached file. */
+const CACHE_VERSION = "v4";
 const CACHE = "lantern-garden-" + CACHE_VERSION;
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png",
   "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache:"reload" skips the browser HTTP cache, so a new version never precaches the old bytes (found by Codex on #13).
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(url => new Request(url, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
