@@ -139,6 +139,7 @@ body.bday h1::after{content:" \1F382"}
 
 /* ===== Celebration ===== */
 #win{background:rgba(29,22,64,.85);z-index:5}
+#winChar{background:url("art/victory-woodland-frame.svg") center/contain no-repeat}
 #win svg.big{width:min(40vmin,260px);height:min(40vmin,260px);animation:bob 1.6s ease-in-out infinite}
 #win h2{font-size:clamp(2rem,7vw,4rem);margin:.2em;text-align:center;color:var(--amber)}
 #win .row{display:flex;gap:20px}
@@ -395,11 +396,14 @@ function buildBoard(){
   [[.04,.9],[.25,.97],[.5,.94],[.77,.98],[.96,.92]].forEach(([a,b])=>h+=`<ellipse cx="${a*VW}" cy="${b*VH}" rx="90" ry="40" fill="#1c5a56"/>`);
   h += `<polyline points="${PT.map(p=>p.x+","+p.y).join(" ")}" fill="none" stroke="#5fe0cf" stroke-opacity=".35" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`;
   h += `<text x="${PT[0].x}" y="${PT[0].y+62}" font-size="28" text-anchor="middle" fill="#cbb8ff">&#9873;</text>`;
+  h += `<defs><linearGradient id="stone-normal" x2="0%" y2="100%"><stop stop-color="#514579"/><stop offset="1" stop-color="#30264f"/></linearGradient><linearGradient id="stone-lantern" x2="0%" y2="100%"><stop stop-color="#76551e"/><stop offset="1" stop-color="#594013"/></linearGradient><linearGradient id="stone-ghost" x2="0%" y2="100%"><stop stop-color="#7053ac"/><stop offset="1" stop-color="#48317e"/></linearGradient><linearGradient id="stone-finish" x2="0%" y2="100%"><stop stop-color="#ffe6a1"/><stop offset="1" stop-color="#e8b64c"/></linearGradient></defs>`;
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
-    const fill = fin ? "#ffd36e" : lan ? "#7a5a1f" : gho ? "#5b3d9e" : "#3b2f63";
+    const fill = fin ? "url(#stone-finish)" : lan ? "url(#stone-lantern)" : gho ? "url(#stone-ghost)" : "url(#stone-normal)";
     h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="-1">
+      <circle cx="${x}" cy="${y+4}" r="${fin?46:36}" fill="#17132f" opacity=".55" pointer-events="none"/>
       <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
+      <path d="M${x-23} ${y-20}Q${x} ${y-40} ${x+23} ${y-20}" fill="none" stroke="#fff" opacity=".18" stroke-width="2" stroke-linecap="round" pointer-events="none"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
     if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
     if(gho) h += `<use href="#sq-ghost" x="${x-24}" y="${y-64}" width="48" height="48" opacity=".9"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ff9ecb">${gho}</text>`;
