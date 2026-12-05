@@ -172,7 +172,8 @@ body.bday h1::after{content:" \1F382"}
   #game #tally{gap:5px;max-width:200px;min-height:0}#game #tally b{width:22px;height:22px;border-width:3px}
   #game #stepBtn{min-width:100px;min-height:60px;padding:0 18px;font-size:1.8rem}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{transition:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{transition:none}
+  #pop.show{opacity:.9}   /* no pop animation: show the cue (Boo!, the lantern arrow, counts) still, until it is replaced or cleared */}
 @media (max-width:600px){#tally{max-width:130px;gap:6px;min-height:0}#tally b{width:24px;height:24px;border-width:3px}#stepBtn{min-width:84px;min-height:72px;padding:0 20px;font-size:2rem}
   #bottom{gap:12px}#top,#bottom{min-height:72px;gap:6px}#who{padding:4px 12px 4px 6px;gap:6px;min-width:0;flex:0 1 auto}
   #who svg{width:44px;height:44px;flex:none}#who span{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who.icon-only span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#who.icon-only{padding:4px 6px}
@@ -533,7 +534,7 @@ async function landSpecial(p, i, tk){
   const target = Math.max(1, Math.min(END, p.pos + (up||down))), dir = target > p.pos ? 1 : -1, n = Math.abs(target - p.pos);
   for(let k=1; k<=n; k++){
     p.pos += dir; placeToken(i, p.pos); hopToken(i);
-    popNumber(up ? k : n - k + 1, true, !up);
+    const shown = up ? k : n - k + 1; popNumber(shown, true, !up); say(String(shown));   // visible + live-region count
     await sleep(450); if(S.turnToken !== tk) return;
   }
   await sleep(400);
