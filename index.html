@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Lantern Garden</title>
+<meta name="theme-color" content="#1d1640">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lantern Garden">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 /* ===== Base & theme (soft purple / teal night garden) ===== */
 :root{--bg:#1d1640;--bg2:#2b2160;--panel:#3a2f75;--teal:#5fe0cf;--amber:#ffd36e;--ink:#fff;--pink:#ff9ecb}
@@ -570,6 +579,9 @@ $("nameClear").onclick = () => { S.name=""; S.bm=S.bd=0; $("nameIn").value=""; l
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>h.addEventListener(ev, stop));
   h.addEventListener("contextmenu", e=>e.preventDefault()); })();
 applyTheme(); renderSetup();
+
+/* Offline: register the service worker only over http(s); never let it break the game. */
+try{ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
 
 /* Debug/test hooks (harmless; no network, nothing stored) */
 window.__lg = {forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout};
