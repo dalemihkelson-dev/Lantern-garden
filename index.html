@@ -382,7 +382,7 @@ function buildBoard(){
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
     const fill = fin ? "#ffd36e" : lan ? "#7a5a1f" : gho ? "#5b3d9e" : "#3b2f63";
-    h += `<g data-n="${n}" role="button" aria-label="Square ${n}" tabindex="0">
+    h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="0">
       <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
     if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
@@ -557,12 +557,12 @@ function miniArt(l){
 }
 function renderSetup(){
   // How many players: 1 (practice on your own) to 4. Tapping a number picks that many characters.
-  $("count").innerHTML = [1,2,3,4].map(n=>`<button class="cnt ${S.selected.size===n?"on":""}" data-n="${n}" aria-label="${n} player${n>1?"s":""}">${n}</button>`).join("");
-  $("chars").innerHTML = CHARS.map(c=>`<button class="char-card ${S.selected.has(c.id)?"on":""}" data-c="${c.id}" aria-label="${c.name}">${icon(c.id)}<span class="tick">&#10003;</span></button>`).join("");
+  $("count").innerHTML = [1,2,3,4].map(n=>`<button class="cnt ${S.selected.size===n?"on":""}" data-n="${n}" aria-label="${n} player${n>1?"s":""}" aria-pressed="${S.selected.size===n}">${n}</button>`).join("");
+  $("chars").innerHTML = CHARS.map(c=>`<button class="char-card ${S.selected.has(c.id)?"on":""}" data-c="${c.id}" aria-label="${c.name}" aria-pressed="${S.selected.has(c.id)}">${icon(c.id)}<span class="tick">&#10003;</span></button>`).join("");
   $("levels").innerHTML = [1,2,3].map(l=>{
     const n=S.stars[l], ready = l>1 && S.stars[l-1]>=3 && n===0, f=Math.min(n,3);
-    return `<button class="lvl ${S.level===l?"on":""} ${ready?"ready":""}" data-l="${l}" aria-label="Level ${l}${ready?", ready":""}, ${n} stars">${miniArt(l)}<span class="st">${[0,1,2].map(k=>k<f?"<b>\u2605</b>":"\u2606").join("")}</span><span class="spark" aria-hidden="true">\u2728</span></button>`; }).join("");
-  $("modes").innerHTML = MODES.map(m=>`<button class="mode ${S.mode===m.id?"on":""}" data-m="${m.id}" aria-label="${m.label}">${m.icon}</button>`).join("");
+    return `<button class="lvl ${S.level===l?"on":""} ${ready?"ready":""}" data-l="${l}" aria-label="Level ${l}${ready?", ready":""}, ${n} stars" aria-pressed="${S.level===l}">${miniArt(l)}<span class="st">${[0,1,2].map(k=>k<f?"<b>\u2605</b>":"\u2606").join("")}</span><span class="spark" aria-hidden="true">\u2728</span></button>`; }).join("");
+  $("modes").innerHTML = MODES.map(m=>`<button class="mode ${S.mode===m.id?"on":""}" data-m="${m.id}" aria-label="${m.label}" aria-pressed="${S.mode===m.id}">${m.icon}</button>`).join("");
 }
 function startGame(ids){
   applyTheme();
