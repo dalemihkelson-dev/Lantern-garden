@@ -203,9 +203,12 @@ async function main() {
         for(const mode of ['tap','self']){
           fresh();S.mode=mode;await until(()=>S.phase==='roll');L.roll(2);await until(()=>S.phase===mode);await check(mode);
         }
-        // Force landing on lantern square 4; restart during its animation.
+        // Discover a reachable lantern from the actual board so balance changes
+        // do not silently turn this into an ordinary movement test.
+        const lantern=Object.keys(LANTERNS).map(Number).find(n=>n>=1&&n<=6);
+        if(!lantern)throw Error('No first-roll lantern available for restart scenario');
         for(const delay of [100,500,1400]){
-          fresh();await until(()=>S.phase==='roll');L.roll(4);await until(()=>S.players[0].pos===4);await wait(900+delay);await check('lantern '+delay);
+          fresh();await until(()=>S.phase==='roll');L.roll(lantern);await until(()=>S.players[0].pos===lantern);await wait(900+delay);await check('lantern '+lantern+' / '+delay);
         }
         return failures;
       })()`);
