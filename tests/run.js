@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+// Headless smoke + layout test for Lantern Garden. No dependencies.
+// Needs Node 22+ (global WebSocket) and Chrome/Chromium.
+// Usage: node tests/run.js            (uses CHROME env var or common paths)
+// Exit code 0 = all checks passed, 1 = a check failed.
+'use strict';
+const {spawn} = require('child_process');
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const URL = 'file://' + path.join(ROOT, 'index.html');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+const SHOTS = process.env.SHOTS; // optional folder for screenshots
+
+// Portrait phones, landscape phones (short), tablet/desktop.
+const VIEWPORTS = [[360, 740], [390, 800], [568, 320], [640, 360], [667, 375], [844, 390], [1024, 768]];
+
+let failures = 0;
+const fail = (where, msg) => { failures++; console.log(`FAIL ${where}: ${msg}`); };
+const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
+
+async function launch() {
+  const port = 9300 + Math.floor(Math.random() * 600);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-chrome-'));
+  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`,
+    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'], {stdio: 'ignore'});
+  for (let i = 0; i < 75; i++) {
+    try {
+      const list = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => {
+        let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
+      }).on('error', rej));
+      const pg = list.find(x => x.type === 'page');
+      if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  ch.kill(); throw new Error('Chrome did not start');
+}
+
+async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
+  const {ch, ws, dir} = await launch();
+  const sock = new WebSocket(ws);
+  await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
+  let id = 0; const pend = {}; const errors = [];
+  sock.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; }
+    else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  };
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
+  await send('Runtime.enable'); await send('Page.enable');
+  await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: w < 700});
+  if (reduced) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
+  await send('Page.navigate', {url: URL + hash}); await sleep(700);
+  const ev = async expr => {
+    const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
+    if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+    return r.result.result.value;
+  };
+  const shot = async file => { const r = await send('Page.captureScreenshot', {format: 'png'}); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); };
+  const close = () => { try { sock.close(); } catch (e) {} ch.kill(); try { fs.rmSync(dir, {recursive: true, force: true}); } catch (e) {} };
+  return {ev, shot, errors, close};
+}
+
+// Measures setup screen: buttons on screen, >=48px, no overlap with cake button, no scroll/overflow.
+const SETUP_CHECK = `(()=>{const sv=document.getElementById('setup');const cake=document.getElementById('cakeBtn').getBoundingClientRect();
+ const small=[],off=[],overlap=[];
+ document.querySelectorAll('#setup button').forEach(b=>{const q=b.getBoundingClientRect();if(!q.width)return;const n=b.id||b.getAttribute('aria-label')||b.className;
+  if(q.width<48||q.height<48)small.push(n+' '+Math.round(q.width)+'x'+Math.round(q.height));
+  if(q.bottom>innerHeight+1||q.top<-1||q.right>innerWidth+1||q.left<-1)off.push(n);
+  if(b.id!=='cakeBtn'&&!(q.right<=cake.left||q.left>=cake.right||q.bottom<=cake.top||q.top>=cake.bottom))overlap.push(n)});
+ return {small,off,overlap,scroll:sv.scrollHeight-sv.clientHeight,hOverflow:document.documentElement.scrollWidth-innerWidth}})()`;
+
+// Plays one game to the end through the debug hook.
+const PLAY = (players, mode) => `(async()=>{const L=__lg,S=L.S;S.fast=true;S.mode=${JSON.stringify(mode)};S.selected=new Set(${JSON.stringify(players)});L.startGame();
+ const t0=Date.now();let last='',lastT=Date.now();
+ while(S.phase!=='won'){if(Date.now()-t0>60000)return 'timeout';
+  const sig=S.phase+S.turn+S.players.map(p=>p.pos).join();if(sig!==last){last=sig;lastT=Date.now()}else if(Date.now()-lastT>8000)return 'stall in '+S.phase;
+  if(S.phase==='roll')L.roll();else if(S.phase==='tap')L.tapStep();else if(S.phase==='self')L.tapSquare(Math.min(30,S.players[S.turn].pos+S.value));
+  await new Promise(r=>setTimeout(r,5))}
+ const ov=document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1;
+ return ov?'overflow after game':'won'})()`;
+
+async function main() {
+  if (!CHROME) { console.log('No Chrome found. Set CHROME=/path/to/chrome'); process.exit(1); }
+  if (typeof WebSocket === 'undefined') { console.log('Node 22+ required (global WebSocket)'); process.exit(1); }
+  if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
+
+  for (const [w, h] of VIEWPORTS) {
+    const where = `${w}x${h}`;
+    const s = await session({w, h});
+    try {
+      const r = await s.ev(SETUP_CHECK);
+      const probs = [];
+      if (r.small.length) probs.push('targets under 48px: ' + r.small.join(', '));
+      if (r.off.length) probs.push('off screen: ' + r.off.join(', '));
+      if (r.overlap.length) probs.push('covered by cake button: ' + r.overlap.join(', '));
+      if (r.scroll > 1) probs.push(`setup scrolls ${r.scroll}px`);
+      if (r.hOverflow > 1) probs.push(`horizontal overflow ${r.hOverflow}px`);
+      probs.length ? fail(where + ' setup', probs.join('; ')) : pass(where + ' setup', 'all choices and Play visible');
+      if (SHOTS) await s.shot(path.join(SHOTS, `setup-${where}.png`));
+      const res = await s.ev(PLAY(['pumpkin', 'cat', 'owl', 'ghost'], 'tap'));
+      res === 'won' ? pass(where + ' play', '4 players, tap mode, reached the end') : fail(where + ' play', res);
+      if (SHOTS) await s.shot(path.join(SHOTS, `end-${where}.png`));
+      if (s.errors.length) fail(where, 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail(where, e.message); }
+    s.close();
+  }
+
+  // Every counting mode and player count, plus reduced motion.
+  for (const [mode, players, reduced] of [['auto', ['pumpkin'], false], ['self', ['pumpkin', 'cat'], false], ['tap', ['cat', 'owl', 'ghost'], true]]) {
+    const where = `mode ${mode}, ${players.length}p${reduced ? ', reduced motion' : ''}`;
+    const s = await session({w: 390, h: 800, reduced});
+    try {
+      const res = await s.ev(PLAY(players, mode));
+      res === 'won' ? pass(where, 'reached the end') : fail(where, res);
+      if (s.errors.length) fail(where, 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail(where, e.message); }
+    s.close();
+  }
+
+  // Mashing buttons and going home mid-move must not throw or leave stale loops.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const L=__lg,S=L.S;S.fast=true;S.mode='tap';S.selected=new Set(['pumpkin','cat']);L.startGame();const t0=Date.now();
+       while(S.phase!=='won'&&Date.now()-t0<20000){for(const id of ['die','die','stepBtn','stepBtn'])document.getElementById(id).click();await new Promise(r=>setTimeout(r,3))}
+       const a=S.phase;S.fast=false;S.mode='auto';L.startGame();await new Promise(r=>setTimeout(r,1200));L.roll();await new Promise(r=>setTimeout(r,900));
+       document.getElementById('homeBtn').click();L.startGame();const seen=new Set();
+       for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,400));seen.add(S.players.map(p=>p.pos).join())}
+       return {a,pos:S.players.map(p=>p.pos)}})()`);
+      r.a === 'won' ? pass('button mashing', 'game still finishes') : fail('button mashing', 'ended in ' + r.a);
+      r.pos.every(p => p >= 0 && p <= 30) ? pass('home mid-move', 'positions valid after restart') : fail('home mid-move', 'bad positions ' + r.pos);
+      if (s.errors.length) fail('mash/home', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('mash/home', e.message); }
+    s.close();
+  }
+
+  // Birthday theme preview must not throw; theme off by default.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const off = await s.ev(`document.body.classList.contains('bday')`);
+      !off ? pass('birthday', 'off by default') : fail('birthday', 'theme on without a date');
+      s.close();
+      const t = await session({w: 390, h: 800, hash: '#birthday'});
+      const on = await t.ev(`document.body.classList.contains('bday')`);
+      on ? pass('birthday', '#birthday preview turns it on') : fail('birthday', '#birthday did not turn it on');
+      const res = await t.ev(PLAY(['pumpkin', 'cat'], 'tap'));
+      res === 'won' ? pass('birthday play', 'reached the end') : fail('birthday play', res);
+      if (t.errors.length) fail('birthday', 'JS errors: ' + t.errors.join(' | '));
+      t.close();
+    } catch (e) { fail('birthday', e.message); s.close(); }
+  }
+
+  // Service worker file list must match what is in the repo.
+  {
+    const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    const m = sw.match(/FILES\s*=\s*\[([\s\S]*?)\]/);
+    if (!m) fail('sw.js', 'FILES list not found');
+    else {
+      const files = [...m[1].matchAll(/["']([^"']+)["']/g)].map(x => x[1]).filter(f => f !== './' && f !== '.');
+      const missing = files.filter(f => !fs.existsSync(path.join(ROOT, f.replace(/^\.\//, ''))));
+      missing.length ? fail('sw.js', 'FILES lists missing files: ' + missing.join(', ')) : pass('sw.js', `${files.length} cached files exist`);
+    }
+  }
+
+  console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+  process.exit(failures ? 1 : 0);
+}
+main().catch(e => { console.log('FAIL runner: ' + e.stack); process.exit(1); });

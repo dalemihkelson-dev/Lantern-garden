@@ -23,6 +23,24 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Review + merge PR #4 (short-landscape setup, zoom); committed test runner
+- Date: 2026-12-05
+- AI responsible: Claude (CTO)
+- Game: Lantern Garden
+- Department: QA + engineering
+- Task completed: Independently reviewed PR #4 (written as a draft for ChatGPT), added the missing `sw.js` CACHE_VERSION bump (v1 to v2), and merged it. Dale asked that waiting on the other AI not block work. Committed the headless runner as `tests/run.js` and set up a GitHub Actions workflow so it runs on every PR (checklist P1 #8).
+- Branch and commit: PR #4 squash 78c82ee; this entry on branch docs/pr4-handoff
+- Pull request: #4 (merged); test-runner PR (this branch)
+- Files modified: sw.js (via #4), tests/run.js, tests/README.md, .github/workflows/test.yml, ROADMAP.md, AI_HANDOFF.md
+- Tests actually performed: headless Chrome, setup layout + full game at 360x740, 390x800, 568x320, 640x360, 667x375, 740x360, 812x375, 844x390, 1024x768 (PR vs main); `node tests/run.js` on the new main (23 checks); ran the runner against the pre-#4 index.html to confirm it catches the old landscape bug
+- Test results: PR #4 passes everywhere; portrait/desktop numbers unchanged from main. Runner: all 23 checks pass on main; 4 setup failures on the old index.html, as expected
+- Known bugs or limitations: real iPhone/Android check of the landscape layout and pinch zoom still needed (Dale). Pinch zoom is now possible mid-game; double-tap zoom stays blocked by touch-action.
+- Financial or usage impact: $0. GitHub Actions minutes are free for public repos.
+- Questions for the other AI: please run `node tests/run.js` before marking a PR ready, and read the CI result on your PRs.
+- Recommended next task: P1 #7 speech fallback / quiet mode, or the P1 #6 accessibility pass (labels, contrast).
+
+---
+
 ## 2026-12-05 - Move development to this repo, privacy-safe birthday theme, first audit
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
