@@ -245,6 +245,40 @@ async function main() {
     s.close();
   }
 
+  // Persistent count: the step number stays on screen between Tap steps; lanterns count up and ghosts count down square by square.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const L=__lg,S=L.S,pop=document.getElementById('pop'),bad=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const until=async(fn,ms=10000)=>{const end=Date.now()+ms;while(!fn()){if(Date.now()>end)throw Error('timeout in phase '+S.phase);await wait(10)}};
+        // 1) Tap mode: after one tap the "1" is still visible 1.5 s later
+        S.level=1;S.mode='tap';S.fast=false;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');
+        L.roll(4);await until(()=>S.phase==='tap');L.tapStep();await until(()=>S.phase==='tap'&&S.players[0].pos===1);await wait(1500);
+        if(pop.textContent!=='1'||+getComputedStyle(pop).opacity<0.4)bad.push('tap count not held: "'+pop.textContent+'" opacity '+getComputedStyle(pop).opacity);
+        // 2) record every number shown during a lantern and a ghost jump
+        const seen=[];new MutationObserver(()=>{if(pop.textContent)seen.push(pop.textContent+(pop.classList.contains('ghost')?'g':''))}).observe(pop,{childList:true,characterData:true,subtree:true});
+        const lan=Object.entries(LANTERNS).map(([k,v])=>[+k,v]).find(([k])=>k>=1&&k<=6);
+        S.mode='auto';S.fast=true;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');seen.length=0;
+        L.roll(lan[0]);await until(()=>S.phase==='roll'||S.phase==='won');
+        const lanSeq=seen.filter(x=>/^[0-9]+$/.test(x)).slice(lan[0]).join(',');
+        const wantLan=Array.from({length:lan[1]},(_,k)=>k+1).join(',');
+        if(lanSeq!==wantLan)bad.push('lantern count '+lanSeq+' want '+wantLan);
+        if(S.players[0].pos!==lan[0]+lan[1])bad.push('lantern destination '+S.players[0].pos);
+        if(pop.textContent!=='')bad.push('count not cleared after move');
+        const gh=Object.entries(GHOSTS).map(([k,v])=>[+k,v]).sort((a,b)=>a[1]-b[1])[0];   // biggest ghost
+        L.startGame(['pumpkin']);await until(()=>S.phase==='roll');S.players[0].pos=gh[0]-3;seen.length=0;
+        L.roll(3);await until(()=>S.phase==='roll'||S.phase==='won');
+        const ghSeq=seen.filter(x=>/g$/.test(x)).join(',');
+        const wantGh=Array.from({length:-gh[1]},(_,k)=>(-gh[1]-k)+'g').join(',');
+        if(ghSeq!==wantGh)bad.push('ghost count '+ghSeq+' want '+wantGh);
+        if(S.players[0].pos!==gh[0]+gh[1])bad.push('ghost destination '+S.players[0].pos+' want '+(gh[0]+gh[1]));
+        return bad})()`);
+      r.length ? fail('persistent count', r.join('; ')) : pass('persistent count', 'held between Tap steps; lantern counts up, ghost counts down, same destinations, cleared after');
+      if (s.errors.length) fail('persistent count', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('persistent count', e.message); }
+    s.close();
+  }
+
   // Restart during roll, a pending input, or a special-square animation.
   {
     const s = await session({w: 390, h: 800});
@@ -254,7 +288,7 @@ async function main() {
         const until=async fn=>{const end=Date.now()+10000;while(!fn()){if(Date.now()>end)throw Error('phase timeout: '+S.phase);await wait(10)}};
         const failures=[];
         const fresh=()=>{document.getElementById('homeBtn').click();S.mode='auto';S.level=1;S.fast=false;L.startGame(['pumpkin']);};
-        const check=async label=>{fresh();await wait(2500);if(S.phase!=='roll'||S.turn!==0||S.players.length!==1||S.players[0].pos!==0||S.value!==0||document.getElementById('die').classList.contains('rolling')||S.stepDone||S.selfDone)failures.push(label)};
+        const check=async label=>{fresh();await wait(2500);if(S.phase!=='roll'||S.turn!==0||S.players.length!==1||S.players[0].pos!==0||S.value!==0||document.getElementById('die').classList.contains('rolling')||S.stepDone||S.selfDone||document.getElementById('pop').textContent!=='')failures.push(label)};
         fresh();await until(()=>S.phase==='roll');L.roll(6);await wait(150);await check('rolling');
         for(const mode of ['tap','self']){
           fresh();S.mode=mode;await until(()=>S.phase==='roll');L.roll(2);await until(()=>S.phase===mode);await check(mode);
@@ -263,7 +297,7 @@ async function main() {
         // do not silently turn this into an ordinary movement test.
         const lantern=Object.keys(LANTERNS).map(Number).find(n=>n>=1&&n<=6);
         if(!lantern)throw Error('No first-roll lantern available for restart scenario');
-        for(const delay of [100,500,1400]){
+        for(const delay of [100,500,1400,2000]){
           fresh();await until(()=>S.phase==='roll');L.roll(lantern);await until(()=>S.players[0].pos===lantern);await wait(900+delay);await check('lantern '+lantern+' / '+delay);
         }
         return failures;
