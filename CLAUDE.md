@@ -1,6 +1,6 @@
 # CLAUDE.md: notes for Claude (CTO)
 
-Read AGENTS.md first. This file only adds Claude-specific details.
+Read AGENTS.md first. This file only adds Claude-specific details. Codex runs executable regression tests too; check its results on the PR (by SHA) before repeating a run.
 
 ## Constraints
 - The whole game is one file: `index.html` (inline CSS, SVG, JS). No build step, no dependencies, no network requests.
