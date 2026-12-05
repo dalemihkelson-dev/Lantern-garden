@@ -111,11 +111,14 @@ async function main() {
         : fail(where + ' board', `board ${b.top}-${b.bottom} (h ${b.h}) vs top bar bottom ${b.barBottom}, viewport ${b.ih}`);
       // Controls on screen at every level, including level 2's two tall dice and the Step button.
       const ctl = await s.ev(`(async()=>{const L=__lg,S=L.S,bad=[];
-        for(const lvl of [1,2,3]){S.level=lvl;S.mode='tap';S.fast=false;L.startGame(['pumpkin','cat']);
-          await new Promise(r=>setTimeout(r,1300));L.roll(lvl===2?[3,4]:3);await new Promise(r=>setTimeout(r,lvl===3?3200:1700));
+        // Worst case: 4 players, biggest roll (level 2 [6,6] shows 12 tally circles).
+        for(const lvl of [1,2,3]){S.level=lvl;S.mode='tap';S.fast=false;L.startGame(['pumpkin','cat','owl','ghost']);
+          await new Promise(r=>setTimeout(r,1300));L.roll(lvl===2?[6,6]:6);await new Promise(r=>setTimeout(r,lvl===3?3200:1700));
+          const bar=document.getElementById('top').getBoundingClientRect().bottom;
           for(const id of ['die','stepBtn','homeBtn','muteBtn']){const e=document.getElementById(id),q=e.getBoundingClientRect();
             if(getComputedStyle(e).display==='none'||!q.width){bad.push('L'+lvl+' '+id+' hidden');continue}
-            if(q.top<-1||q.left<-1||q.bottom>innerHeight+1||q.right>innerWidth+1)bad.push('L'+lvl+' '+id+' off screen')}}
+            if(q.top<-1||q.left<-1||q.bottom>innerHeight+1||q.right>innerWidth+1)bad.push('L'+lvl+' '+id+' off screen');
+            if((id==='die'||id==='stepBtn')&&q.top<bar-1)bad.push('L'+lvl+' '+id+' under top bar')}}
         S.level=1;return bad})()`);
       ctl.length ? fail(where + ' controls', ctl.join(', ')) : pass(where + ' controls', 'die, Step, home and mute on screen at levels 1-3');
       const res = await s.ev(PLAY(['pumpkin', 'cat', 'owl', 'ghost'], 'tap'));
