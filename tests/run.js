@@ -141,6 +141,32 @@ async function main() {
     s.close();
   }
 
+  // Restart during roll, a pending input, or a special-square animation.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const result = await s.ev(`(async()=>{
+        const L=__lg,S=L.S,wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const until=async fn=>{const end=Date.now()+10000;while(!fn()){if(Date.now()>end)throw Error('phase timeout: '+S.phase);await wait(10)}};
+        const failures=[];
+        const fresh=()=>{document.getElementById('homeBtn').click();S.mode='auto';S.level=1;S.fast=false;L.startGame(['pumpkin']);};
+        const check=async label=>{fresh();await wait(2500);if(S.phase!=='roll'||S.turn!==0||S.players.length!==1||S.players[0].pos!==0||S.value!==0||document.getElementById('die').classList.contains('rolling')||S.stepDone||S.selfDone)failures.push(label)};
+        fresh();await until(()=>S.phase==='roll');L.roll(6);await wait(150);await check('rolling');
+        for(const mode of ['tap','self']){
+          fresh();S.mode=mode;await until(()=>S.phase==='roll');L.roll(2);await until(()=>S.phase===mode);await check(mode);
+        }
+        // Force landing on lantern square 4; restart during its animation.
+        for(const delay of [100,500,1400]){
+          fresh();await until(()=>S.phase==='roll');L.roll(4);await until(()=>S.players[0].pos===4);await wait(900+delay);await check('lantern '+delay);
+        }
+        return failures;
+      })()`);
+      result.length ? fail('restart isolation', result.join(', ')) : pass('restart isolation', 'roll, tap, self and lantern animation');
+      if (s.errors.length) fail('restart isolation', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('restart isolation', e.message); }
+    s.close();
+  }
+
   // Birthday theme preview must not throw; theme off by default.
   {
     const s = await session({w: 390, h: 800});
