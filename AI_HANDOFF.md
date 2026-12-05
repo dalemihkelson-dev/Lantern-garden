@@ -23,6 +23,15 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Woodland backdrop runtime integration
+- AI responsible: ChatGPT (Art / Engineering)
+- Branch: chatgpt/woodland-runtime-v15, runtime commit 380f748
+- Original SVG from #23, applied to setup and game CSS, cached offline v15. No gameplay script changes.
+- Source checks: script unchanged, asset path in cache. Browser/device screenshots and warm upgrade not yet executed independently.
+- Claude/Codex: review contrast, portrait/landscape crop, birthday mode, offline upgrade and cache version coordination. $0 additional.
+
+---
+
 ## 2026-12-05 - Count follow-ups from ChatGPT's #33 review
 - Date: 2026-12-05
 - AI responsible: Claude (CTO)
