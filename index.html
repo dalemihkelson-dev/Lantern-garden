@@ -146,6 +146,10 @@ body.bday h1::after{content:" \1F382"}
 #pond,#bloom{position:absolute;inset:0;z-index:4;display:none;background:radial-gradient(circle at 50% 42%,#245e68,#14122e 72%)}
 #pond.on,#bloom.on{display:flex}
 #pond{flex-direction:column;align-items:center;justify-content:flex-end;padding:100px 12px 14px;gap:12px;overflow:hidden}
+#pondTitle,#pondCue{margin:0;color:#fff;text-align:center}
+#pondTitle{font-size:clamp(1rem,3vmin,1.5rem)}
+#pondCue{font-size:clamp(.875rem,2.5vmin,1.25rem);font-weight:700}
+#pondFrogs{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #pondScene{flex:1 1 auto;width:min(100%,520px);min-height:0}
 #pondScene .frog{opacity:0}
 #pondScene .frog.show{opacity:1}
@@ -322,7 +326,7 @@ body.bday h1::after{content:" \1F382"}
     <div id="tally"></div>
     <button id="stepBtn" class="big-btn" aria-label="Step">&#128099;</button>
   </div>
-  <div id="pond" aria-hidden="true"><svg id="pondScene" viewBox="0 0 360 280" aria-hidden="true"></svg><div id="pondChoices" role="group" aria-label="How many frogs"></div></div>
+  <div id="pond" role="region" aria-labelledby="pondTitle" aria-hidden="true"><h2 id="pondTitle" tabindex="-1">Frog pond</h2><p id="pondCue" role="status" aria-atomic="true"></p><svg id="pondScene" viewBox="0 0 360 280" aria-hidden="true"></svg><ul id="pondFrogs" role="list" aria-label="Frogs in the pond"></ul><div id="pondChoices" role="group" aria-label="How many frogs"></div></div>
   <div id="bloom" aria-hidden="true"><button id="bloomBtn" type="button" aria-label="Flower"><svg viewBox="0 0 100 100" width="140" height="140" aria-hidden="true"><g class="petals"><ellipse cx="50" cy="16" rx="11" ry="16" fill="#ff9ecb"/><ellipse cx="50" cy="84" rx="11" ry="16" fill="#ffb7d5"/><ellipse cx="16" cy="50" rx="16" ry="11" fill="#ff9ecb"/><ellipse cx="84" cy="50" rx="16" ry="11" fill="#ffb7d5"/><ellipse cx="28" cy="28" rx="12" ry="16" transform="rotate(-40 28 28)" fill="#ffc2e0"/></g><circle cx="50" cy="50" r="16" fill="#ffd36e"/><circle cx="50" cy="50" r="6" fill="#fff6cf"/></svg></button></div>
 </div>
 
@@ -629,7 +633,7 @@ function tapSquare(n){
   if(S.phase === "tap") return tapStep();
   if(S.phase !== "self" || !n) return;   // stray taps off the stones are ignored
   const target = Math.min(END, cur().pos + S.value);
-  if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); const done=S.selfDone; S.selfDone=null; if(done) done(); return; }
+  if(n === target){ S.phase = "moving"; sfx.up(); setPondCue("Yes! Great counting!"); const done=S.selfDone; S.selfDone=null; if(done) done(); return; }
   S.wrong++; sfx.oops(); say(S.level===3 ? "Almost! Read the number and try again." : "Almost! Count the dots and try again.");
   const d=$("die"); d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope");
   if(S.wrong >= 2) ring(target, true);   // gentle hint after two tries
@@ -670,6 +674,9 @@ function stopAdventure(){
   sparks.forEach(s=>{ try{ s.el.remove(); }catch(e){} }); sparks.length = 0;
   const pond = $("pond"), bloom = $("bloom"), choices = $("pondChoices"), btn = $("bloomBtn");
   if(pond){ pond.classList.remove("on"); pond.setAttribute("aria-hidden","true"); }
+  $("boardWrap").inert = $("bottom").inert = false;
+  $("pondFrogs").replaceChildren();
+  setPondCue("");
   if(choices) choices.classList.remove("on");
   if(bloom){ bloom.classList.remove("on"); bloom.setAttribute("aria-hidden","true"); }
   if(btn) btn.classList.remove("open");
@@ -705,6 +712,7 @@ function buildPond(count){
     h += `<use href="#sq-frog" x="${x-22}" y="${y-50}" width="44" height="44"/></g>`;
   }
   $("pondScene").innerHTML = h;
+  $("pondFrogs").replaceChildren();
   $("pondChoices").classList.remove("on");
   $("pondChoices").innerHTML = [1,2,3,4,5,6].map(n=>`<button type="button" data-c="${n}" aria-label="${n}">${dotFace(n)}</button>`).join("");
 }
@@ -733,32 +741,40 @@ function tapPond(n){
     const done = S.frogsDone; S.frogsDone = null; done();
     return;
   }
-  S.frogMisses++; sfx.oops(); say("Almost! Count the frogs!");
+  S.frogMisses++; sfx.oops(); setPondCue("Almost! Count the frogs again.");
   const btn = $("pondChoices").querySelector(`[data-c="${n}"]`);
   if(btn){ btn.classList.remove("nope"); void btn.offsetWidth; btn.classList.add("nope"); }
   if(S.frogMisses >= 2){ const right = $("pondChoices").querySelector(`[data-c="${S.frogAnswer}"]`); if(right) right.classList.add("hint"); }
   recountFrogs();
 }
+async function setPondCue(text){ $("pondCue").textContent = text; }
 async function playFrogs(tk, count){
   S.phase = "frogs"; S.frogAnswer = count; S.frogMisses = 0; S.frogWon = false;
   buildPond(count);
+  $("boardWrap").inert = $("bottom").inert = true;
+  $("voiceCue").textContent = "";
   $("pond").classList.add("on"); $("pond").removeAttribute("aria-hidden");
-  say("Count the frogs!"); startPondLoop();
+  setPondCue("Watch for frogs!");
+  $("pondTitle").focus({preventScroll:true});
+  startPondLoop();
   for(let i=0; i<count; i++){
     if(S.turnToken !== tk) return;
     const g = $("frog"+i); if(g) g.classList.add("show");
-    sfx.count(i); say(String(i+1));
-    await waitVisible(1500);
+    const item = document.createElement("li"); item.textContent = "Frog";
+    $("pondFrogs").appendChild(item);
+    sfx.count(i);
+    if(i + 1 < count) await waitVisible(700);
   }
   if(S.turnToken !== tk) return;
-  say("Count the frogs!");
+  setPondCue("Count the frogs. Pick the matching dots!");
   $("pondChoices").classList.add("on");
-  try{ $("pondChoices").querySelector("button").focus({preventScroll:true}); }catch(e){}
   await new Promise(res => { S.frogsDone = res; });
   if(S.turnToken !== tk) return;
   await waitVisible(REDUCE() ? 180 : 700);
   if(S.turnToken !== tk) return;
+  const returnToDie = $("pond").contains(document.activeElement);
   stopAdventure();
+  if(returnToDie) $("die").focus({preventScroll:true});
   S.phase = "moving";
 }
 function tapBloom(){
