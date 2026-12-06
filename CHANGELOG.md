@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Unreleased (opt-in adventure prototype, not in the release)
+- Optional preview only: open the game with `?play=adventure`. A few garden squares can show a shiny stone, a flower to tap, or count-the-frogs. Nothing changes without that flag. The offline cache version is unchanged, so this stays out of the Dec 28 release until the owner asks to integrate it.
+
 ## Unreleased (fair rematches, cache v9)
 - "Play again" lets the next player go first, so the same player doesn't always start.
 
