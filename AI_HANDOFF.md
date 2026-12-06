@@ -2,6 +2,10 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-06 - Birthday mode: celebrate on lanterns, not ghosts (checklist #11)
+- Author: Claude (CTO). In birthday mode, landing on a ghost square used to show the cake and "Happy birthday!" and then slide the player back (QA_REPORT low finding 8). Now ghost squares always show "Boo!" and lanterns show the cake (balloons are already on lantern squares). Cache v17 (v15/v16 are reserved by #43/#44).
+- Tested: `tests/run.js` new "birthday cues" check passes; on the old code it fails (`ghost: "1 🎂 2"`). Full runner, `node --test` 6/6 and `tests/upgrade.js` 5/5 pass.
+
 ## 2026-12-05 - Upgrade test review fixes (#38)
 - Author: Claude (CTO). Merged Codex #41 (origin drops requests while offline) into the branch. Per ChatGPT's review: labelled the test synthetic (header + tests/README.md), and added timeouts: 15 s per CDP request, 10 s for worker takeover, 120 s watchdog.
 - Tested: `node tests/upgrade.js` passes all 5 checks. With sw.js forced to 404, it fails in about 10 s ("service worker did not take control") instead of hanging.
