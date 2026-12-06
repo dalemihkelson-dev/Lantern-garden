@@ -65,7 +65,7 @@ async function session({w = 390, h = 800, reduced = false, hash = '', search = '
   };
   const shot = async file => { const r = await send('Page.captureScreenshot', {format: 'png'}); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); };
   const close = () => { try { sock.close(); } catch (e) {} ch.kill(); try { fs.rmSync(dir, {recursive: true, force: true}); } catch (e) {} };
-  return {ev, shot, errors, requests, close};
+  return {ev, send, shot, errors, requests, close};
 }
 
 // Measures setup screen: buttons on screen, >=48px, no overlap with cake button, no scroll/overflow.
@@ -509,6 +509,66 @@ async function main() {
       if (land.errors.length) fail("adventure landscape", "JS errors: " + land.errors.join(" | "));
     } catch (e) { fail("adventure landscape", e.message); }
     land.close();
+
+    // Repeatable timing sample through the real controls; only the die RNG is fixed.
+    const paced = await session({w: 360, h: 740, search: "?play=adventure&seed=1"});
+    try {
+      const r = await paced.ev(`(async()=>{${UNTIL}
+        const byId=id=>document.getElementById(id);
+        byId("count").querySelector('[data-n="1"]').click();
+        byId("modes").querySelector('[data-m="tap"]').click();
+        byId("goBtn").click();
+        const t0=performance.now(); Math.random=()=>0.99; byId("die").click();
+        const pond=byId("pond"), prompt=byId("pondCue"), choices=byId("pondChoices");
+        const timer=setInterval(()=>{if(getComputedStyle(byId("stepBtn")).display!=="none") byId("stepBtn").click();},30);
+        try { await until(()=>pond.classList.contains("on")); } catch { throw Error("first roll never opened the pond"); } finally { clearInterval(timer); }
+        const opened=performance.now();
+        const promptAtOpen=prompt.textContent, focusAtOpen=document.activeElement.id;
+        const inertAtOpen=byId("boardWrap").inert && byId("bottom").inert;
+        const initialChoices=choices.classList.contains("on"), initialCount=byId("pondFrogs").childElementCount;
+        let end, final;
+        await new Promise(resolve=>{
+          const obs=new MutationObserver(()=>{
+            if(pond.querySelectorAll(".frog.show").length===4 && final===undefined) final=performance.now();
+            if(choices.classList.contains("on")){end=performance.now(); obs.disconnect(); clearTimeout(timeout); resolve();}
+          });
+          const timeout=setTimeout(()=>{obs.disconnect(); resolve();},5500);
+          obs.observe(pond,{subtree:true,attributes:true,attributeFilter:["class"]});
+        });
+        if(end===undefined) throw Error("choices never opened");
+        return {intro:Math.round(opened-t0),ready:Math.round(end-opened),finalDelay:Math.round(end-final),
+          promptAtOpen,focusAtOpen,inertAtOpen,initialChoices,initialCount,
+          promptAtReady:prompt.textContent,visible:document.elementFromPoint(prompt.getBoundingClientRect().x+4,prompt.getBoundingClientRect().y+4)===prompt,
+          labels:[...byId("pondFrogs").children].map(x=>x.textContent)};
+      })()`);
+      const problems=[];
+      if(r.promptAtOpen!=="Watch for frogs!" || r.focusAtOpen!=="pondTitle" || !r.inertAtOpen || r.initialChoices || r.initialCount!==1) problems.push("reveal starts without a focused visible instruction or isolation");
+      if(!r.visible || r.promptAtReady!=="Count the frogs. Pick the matching dots!" || r.labels.join(",")!=="Frog,Frog,Frog,Frog") problems.push("visible prompt or revisitable frog list missing");
+      if(!Number.isFinite(r.finalDelay) || r.finalDelay>100 || r.ready>3600) problems.push("choices lagged behind final frog");
+      const press=async(key,code,vk)=>{
+        const event={key,code,windowsVirtualKeyCode:vk};
+        await paced.send("Input.dispatchKeyEvent",key==="Enter"
+          ? {...event,type:"keyDown",text:"\r",unmodifiedText:"\r"} : {...event,type:"rawKeyDown"});
+        await paced.send("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:vk});
+      };
+      await press("Tab","Tab",9);
+      if(await paced.ev("document.activeElement.dataset.c")!=="1") problems.push("keyboard did not reach first choice");
+      await press("Enter","Enter",13);
+      if(await paced.ev("document.getElementById('pondCue').textContent")!=="Almost! Count the frogs again.") problems.push("wrong answer feedback is not shown");
+      for(let i=0;i<3;i++) await press("Tab","Tab",9);
+      if(await paced.ev("document.activeElement.dataset.c")!=="4") problems.push("keyboard did not reach right choice");
+      await press("Enter","Enter",13);
+      if(await paced.ev("document.getElementById('pondCue').textContent")!=="Yes! Great counting!") problems.push("correct answer feedback is not shown");
+      const resumed=await paced.ev(`(async()=>{${UNTIL}
+        const die=document.getElementById("die"); try { await until(()=>die.classList.contains("ready")); } catch { throw Error("next turn never became ready after keyboard answer"); }
+        return document.activeElement===die && !document.getElementById("bottom").inert && !document.getElementById("pond").classList.contains("on");
+      })()`);
+      if(!resumed) problems.push("focus or board did not return for next turn");
+      problems.length ? fail("adventure timing and keyboard",problems.join("; ")) : pass("adventure timing and keyboard",
+        `roll to pond ${r.intro} ms; pond to choices ${r.ready} ms; final frog to choices ${r.finalDelay} ms; keyboard completes and resumes`);
+      if(paced.errors.length) fail("adventure timing and keyboard",paced.errors.join(" | "));
+    } catch(e) { fail("adventure timing and keyboard",e.message); }
+    paced.close();
 
     const quiet = await session({w: 360, h: 740, reduced: true, search: "?play=adventure&seed=1"});
     try {
