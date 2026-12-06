@@ -20,7 +20,7 @@ function audioHarness(){
  const audio=()=>{created++;return actx};
  const setTimeout=(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id};
  const clearTimeout=id=>timers.delete(id);
- const api=new Function('$','S','document','window','actx','audio','setTimeout','clearTimeout',html.slice(start,end)+'\nreturn {startBackground,stopBackground,woodland,status:()=>({active:bgActive,nodes:bgNodes.size})};')($,S,document,window,actx,audio,setTimeout,clearTimeout);
+ const api=new Function('$','S','document','window','actx','audio','setTimeout','clearTimeout','stopEffects',html.slice(start,end)+'\nreturn {startBackground,stopBackground,woodland,status:()=>({active:bgActive,nodes:bgNodes.size})};')($,S,document,window,actx,audio,setTimeout,clearTimeout,()=>{});
  return {api,S,document,levels,listeners,timers,nodes,actx,created:()=>created};
 }
 test('background audio is opt-in and does not create a context at zero volume',async()=>{
