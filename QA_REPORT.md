@@ -41,3 +41,12 @@ Headless Chrome, repo served by `python3 -m http.server` under `/Lantern-garden/
 - Opened as `file://`: game starts, no SW registered, 0 errors. `node --check` on the script passes.
 - Icon visual check: icons-preview.png (512, maskable in a circle, 192, 180 rounded, favicon 32 and SVG). Lantern sits inside the maskable safe zone.
 - Not tested: real iOS/Android install, Lighthouse, update flow after a version bump on a live host.
+
+## Privacy sweep (2026-12-05, Claude)
+Current tree at `origin/main` (cache v14) checked by hand and now guarded in CI by `tests/privacy.test.cjs`:
+- `index.html` has no `fetch`, XHR, beacons, sockets, cookies, IndexedDB, sessionStorage, iframes or external URLs; `sw.js` only handles same-origin GETs; the manifest has only relative paths.
+- Storage goes through one helper and uses exactly `lg.stars`, `lg.bname`, `lg.bdate`.
+- No hard-coded birthday dates. The birthday name is never passed to speech.
+- Docs: no personal details beyond the public account name. Screenshots are not committed.
+- Real requests: `tests/run.js` now records every request the browser makes (Network.requestWillBeSent) during the birthday dialog, a full game, Play again, home and clearing the birthday, and fails on anything outside the game's own files. Mutation check: a test beacon to an outside URL on Play again was caught.
+- Still to do at RC: re-run this sweep on the RC commit, and the owner reviews git history (handled privately).

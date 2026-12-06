@@ -46,14 +46,15 @@ async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
   const {ch, ws, dir} = await launch();
   const sock = new WebSocket(ws);
   await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
-  let id = 0; const pend = {}; const errors = [];
+  let id = 0; const pend = {}; const errors = []; const requests = [];
   sock.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; }
     else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+    else if (d.method === 'Network.requestWillBeSent') requests.push(d.params.request.url);
   };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
-  await send('Runtime.enable'); await send('Page.enable');
+  await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: w < 700});
   if (reduced) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
   await send('Page.navigate', {url: URL + hash}); await sleep(700);
@@ -64,7 +65,7 @@ async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
   };
   const shot = async file => { const r = await send('Page.captureScreenshot', {format: 'png'}); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); };
   const close = () => { try { sock.close(); } catch (e) {} ch.kill(); try { fs.rmSync(dir, {recursive: true, force: true}); } catch (e) {} };
-  return {ev, shot, errors, close};
+  return {ev, shot, errors, requests, close};
 }
 
 // Measures setup screen: buttons on screen, >=48px, no overlap with cake button, no scroll/overflow.
@@ -348,6 +349,28 @@ async function main() {
       if (t.errors.length) fail('birthday', 'JS errors: ' + t.errors.join(' | '));
       t.close();
     } catch (e) { fail('birthday', e.message); s.close(); }
+  }
+
+  // Privacy: record every request the browser actually makes during setup, birthday dialog, play,
+  // Play again and back home. Only the game's own files (and inline data:/blob:) are allowed.
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const flow = await s.ev(`(async()=>{const $=id=>document.getElementById(id),w=ms=>new Promise(r=>setTimeout(r,ms));
+        $('cakeBtn').click();await w(200);$('nameIn').value='Sam';$('bdM').value='6';$('bdD').value='15';$('nameOk').click();await w(200);
+        const L=__lg,S=L.S;S.fast=true;S.mode='tap';S.selected=new Set(['pumpkin','cat']);L.startGame();
+        const t0=Date.now();while(S.phase!=='won'){if(Date.now()-t0>60000)return 'timeout';
+          if(S.phase==='roll')L.roll();else if(S.phase==='tap')L.tapStep();else if(S.phase==='self')L.tapSquare(Math.min(30,S.players[S.turn].pos+S.value));await w(5)}
+        await w(300);$('againBtn').click();await w(500);$('homeBtn').click();await w(300);
+        $('cakeBtn').click();await w(200);$('nameClear').click();await w(200);return 'done'})()`);
+      const own = 'file://' + ROOT;
+      const outside = s.requests.filter(u => !(u.startsWith(own) || u.startsWith('data:') || u.startsWith('blob:') || u === 'about:blank'));
+      if (flow !== 'done') fail('network', 'flow did not finish: ' + flow);
+      else outside.length ? fail('network', 'requests outside the game: ' + [...new Set(outside)].join(', '))
+        : pass('network', `${s.requests.length} request(s), all to the game's own files`);
+      if (s.errors.length) fail('network', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('network', e.message); }
+    s.close();
   }
 
   // Service worker file list must match what is in the repo.

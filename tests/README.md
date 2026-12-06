@@ -8,5 +8,9 @@
 - the birthday theme is off by default, and `#birthday` turns it on
 - every file in the `sw.js` `FILES` list exists
 
+`node tests/upgrade.js` checks the offline upgrade path over local HTTP. It installs an "old" build (same files, cache version `v-old`) and plays it offline. Then it switches the server to the real build, makes one online visit, and checks three things: the new service worker takes over and deletes the old cache, the next load is the new build, and the new build plays offline. It catches a worker that never activates (for example, a missing `skipWaiting`). Offline phases drop requests at the origin too, so the worker can't quietly reach the network. It is a *synthetic* upgrade: the old build is today's files with a rewritten cache version, not real earlier assets, so the real prior-release check on a device (DEVICE_TEST_PLAN.md) still applies. CDP calls, worker takeover and the whole run have timeouts (15 s, 10 s, 120 s), so a broken registration fails instead of hanging CI.
+
+`node --test tests/*.test.cjs` runs the static checks: `privacy.test.cjs` (no network calls or external URLs, only the three storage keys, no hard-coded dates) and `voice-free.test.cjs`.
+
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).
