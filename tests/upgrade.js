@@ -8,6 +8,8 @@
 //    and delete the old cache, and the next load must be the new build.
 // 3. Go offline again: the new build must load and play from cache.
 // Usage: node tests/upgrade.js   (exit 0 = pass)
+// Optional: LG_PRIOR_BUILD=/absolute/path/to/previous/build node tests/upgrade.js
+// This serves the actual previous assets and cache version before the candidate.
 'use strict';
 const {spawn} = require('child_process');
 const http = require('http');
@@ -16,33 +18,43 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
+const PRIOR_ROOT = process.env.LG_PRIOR_BUILD ? fs.realpathSync(process.env.LG_PRIOR_BUILD) : null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
 const NEW_VERSION = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = "([^"]+)"/) || [])[1];
 
+const PRIOR_VERSION = PRIOR_ROOT
+  ? (fs.readFileSync(path.join(PRIOR_ROOT, 'sw.js'), 'utf8').match(/CACHE_VERSION = "([^"]+)"/) || [])[1]
+  : 'v-old';
+if (!PRIOR_VERSION || !NEW_VERSION || PRIOR_VERSION === NEW_VERSION) {
+  throw new Error('Previous and candidate builds must have distinct cache versions');
+}
+
 let failures = 0;
 const fail = (where, msg) => { failures++; console.log(`FAIL ${where}: ${msg}`); };
 const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
-// Build to serve: 'old' rewrites the cache version and tags the page; 'new' tags the page only.
+// In synthetic mode only, rewrite the old cache version; tag both pages for this test.
 let build = 'old';
 let originOffline = false;
+const activeRoot = () => build === 'old' && PRIOR_ROOT ? PRIOR_ROOT : ROOT;
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png'};
-function body(rel) {
-  let buf = fs.readFileSync(path.join(ROOT, rel));
+function body(file, rel) {
+  let buf = fs.readFileSync(file);
   if (rel === 'index.html') buf = Buffer.from(buf.toString('utf8').replace('<head>', `<head><meta name="lg-build" content="${build}">`));
-  if (rel === 'sw.js' && build === 'old') buf = Buffer.from(buf.toString('utf8').replace(/CACHE_VERSION = "[^"]+"/, 'CACHE_VERSION = "v-old"'));
+  if (rel === 'sw.js' && build === 'old' && !PRIOR_ROOT) buf = Buffer.from(buf.toString('utf8').replace(/CACHE_VERSION = "[^"]+"/, 'CACHE_VERSION = "v-old"'));
   return buf;
 }
 const server = http.createServer((req, res) => {
   if (originOffline) { req.socket.destroy(); return; }
   let rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/Lantern-garden\//, '');
   if (rel === '' ) rel = 'index.html';
-  const file = path.join(ROOT, rel);
-  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+  const root = activeRoot();
+  const file = path.resolve(root, rel);
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, {'Content-Type': TYPES[path.extname(rel)] || 'application/octet-stream', 'Cache-Control': 'no-cache'});
-  res.end(body(rel));
+  res.end(body(file, rel));
 });
 
 async function main() {
@@ -89,10 +101,12 @@ async function main() {
       new Promise(r=>setTimeout(()=>r('timeout'),10000))])`);
     if (ctl !== 'ok') throw new Error('service worker did not take control within 10 s');
     const c1 = await caches();
-    c1 === 'lantern-garden-v-old' ? pass('install old', 'worker controls the page, cache ' + c1) : fail('install old', 'caches ' + c1);
+    c1 === 'lantern-garden-' + PRIOR_VERSION ? pass('install old', 'worker controls the page, cache ' + c1) : fail('install old', 'caches ' + c1);
     await offline(true);
     const okOld = await load(), m1 = okOld ? await marker() : 'did not load';
     m1 === 'old' && (await plays()) === 'won' ? pass('old offline', 'old build loads and plays offline') : fail('old offline', 'marker ' + m1);
+    const saved = await ev("localStorage.getItem('lg.stars')");
+    if (!saved) throw new Error('Previous build did not persist its earned star');
     await offline(false);
 
     // 2. publish the new build; one online visit upgrades
@@ -102,6 +116,8 @@ async function main() {
     for (let i = 0; i < 100; i++) { c2 = await caches(); if (c2 === 'lantern-garden-' + NEW_VERSION) break; await sleep(150); }
     c2 === 'lantern-garden-' + NEW_VERSION ? pass('upgrade', `new worker took over, old cache deleted (${c2})`) : fail('upgrade', 'caches after online visit: ' + c2);
     await load();
+    const kept = await ev("localStorage.getItem('lg.stars')");
+    kept === saved ? pass('saved stars', 'previous earned stars retained') : fail('saved stars', 'previous stars changed');
     const m2 = await marker();
     m2 === 'new' ? pass('upgrade', 'next load is the new build') : fail('upgrade', 'next load marker ' + m2);
 
