@@ -16,3 +16,5 @@
 
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).
+
+`node --test tests/integration.test.cjs` exercises extracted runtime functions with deterministic Web Audio, timer and UI stubs: opt-in audio, hidden/pagehide cancellation, duplicate loop prevention, pending resume invalidation and birthday/ordinary landing cue parity. These complement, not replace, real browser and listening tests.
