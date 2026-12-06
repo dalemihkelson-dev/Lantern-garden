@@ -4,6 +4,7 @@
 
 - the setup screen at 7 sizes (portrait phones, short landscape phones, tablet): every choice and Play is on screen, every target is at least 48px, nothing is under the cake button, and there's no scroll or sideways overflow
 - a full game reaches the end at each size, in every counting mode, with 1 to 4 players, and with reduced motion
+- win confetti is one still frame when reduced motion is on, and keeps falling when it is off
 - mashing the die and the Step button, and going home mid-move, don't throw errors or leave stale turns
 - the birthday theme is off by default, and `#birthday` turns it on
 - every file in the `sw.js` `FILES` list exists

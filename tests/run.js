@@ -305,6 +305,46 @@ async function main() {
     s.close();
   }
 
+  // The win confetti is a canvas loop, which the reduced-motion CSS rule does not stop.
+  // With the preference on, it must be one still frame that stays put. Without it, pieces keep falling.
+  {
+    const s = await session({w: 390, h: 800, reduced: true});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[],cv=document.getElementById('confetti'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const L=__lg,S=L.S;
+        const until=async(fn,ms=8000)=>{const end=Date.now()+ms;while(!fn()){if(Date.now()>end)throw Error('timeout '+S.phase);await wait(10)}};
+        if(!L.reducedMotion()) bad.push('prefers-reduced-motion was not reduce');
+        S.fast=true;S.mode='auto';S.level=1;L.startGame(['pumpkin']);
+        await until(()=>S.phase==='roll');
+        S.players[0].pos=28;L.placeAll(true);L.roll(2);
+        await until(()=>S.phase==='won');
+        await wait(500);
+        if(L.confettiFrames!==1) bad.push('still frame drew '+L.confettiFrames+' times');
+        const img=cv.getContext('2d').getImageData(0,0,cv.width,Math.min(cv.height,420)).data;
+        let ink=0; for(let i=3;i<img.length;i+=40) if(img[i]>20) ink++;
+        if(ink<5) bad.push('still frame is empty ('+ink+')');
+        const again=document.getElementById('againBtn').getBoundingClientRect();
+        if(again.width<48||again.height<48) bad.push('Play again target '+Math.round(again.width)+'x'+Math.round(again.height));
+        return bad})()`);
+      r.length ? fail('reduced-motion confetti', r.join('; ')) : pass('reduced-motion confetti', 'one still celebratory frame, loop not running');
+      if (s.errors.length) fail('reduced-motion confetti', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('reduced-motion confetti', e.message); }
+    s.close();
+  }
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+        if(__lg.reducedMotion()) bad.push('reduced motion unexpectedly on');
+        __lg.confetti(); await wait(450);
+        if(__lg.confettiFrames<3) bad.push('confetti barely moved ('+__lg.confettiFrames+' frames)');
+        return bad})()`);
+      r.length ? fail('confetti motion', r.join('; ')) : pass('confetti motion', 'pieces keep falling when motion is allowed');
+      if (s.errors.length) fail('confetti motion', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('confetti motion', e.message); }
+    s.close();
+  }
+
   // Restart during roll, a pending input, or a special-square animation.
   {
     const s = await session({w: 390, h: 800});

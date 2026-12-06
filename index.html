@@ -560,18 +560,50 @@ function win(p){
   $("win").classList.add("on"); confetti();
   try{ $("againBtn").focus({preventScroll:true}); }catch(e){}   // keyboard/screen-reader users land on the win screen, not the hidden Roll button
 }
-let stopConfetti=false;
+let stopConfetti=false, confettiFrames=0;
+function reducedMotion(){ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } }
+function clearConfetti(){
+  stopConfetti=true;
+  const cv=$("confetti"); if(!cv.width) return;
+  cv.getContext("2d").clearRect(0,0,cv.width,cv.height);
+}
+/* Slow falling pieces. CSS `animation: none` does not stop this canvas, so reduced motion
+   draws one still frame and returns. Pieces of one colour share a single fill. A full-screen
+   clear is the expensive part on a slow phone, so draws are ~30fps (a bit slower on 4-core
+   devices) while the fall speed stays the same. */
 function confetti(){
   const cv=$("confetti"), g=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const reduced=reducedMotion();
+  const low=(navigator.hardwareConcurrency||8)<=4 || (navigator.deviceMemory||8)<=4;
   const cols=["#ffd36e","#5fe0cf","#ff9ecb","#b7a2ff","#ffa63d"];
-  const bits=Array.from({length:110},()=>({x:Math.random()*cv.width,y:-Math.random()*cv.height,s:8+Math.random()*10,
-    c:cols[Math.floor(Math.random()*5)],v:1.2+Math.random()*1.8,w:Math.random()*6}));
-  stopConfetti=false; let frames=0;
-  (function tick(){
+  const n=reduced?46:(low?80:110);
+  const groups=cols.map(()=>[]);
+  for(let i=0;i<n;i++) groups[i%cols.length].push({
+    x:Math.random()*cv.width,
+    y:reduced ? Math.random()*cv.height*0.78 : -40-Math.random()*cv.height*0.35,
+    s:8+Math.random()*10, v:1.2+Math.random()*1.8, w:Math.random()*6});
+  const paint=step=>{
     g.clearRect(0,0,cv.width,cv.height);
-    bits.forEach(b=>{ b.y+=b.v; b.w+=.03; g.fillStyle=b.c; g.fillRect(b.x+Math.sin(b.w)*20,b.y,b.s,b.s*.6); });
-    if(++frames<600&&!stopConfetti) requestAnimationFrame(tick); else g.clearRect(0,0,cv.width,cv.height);
-  })();
+    for(let c=0;c<cols.length;c++){
+      const arr=groups[c]; g.beginPath();
+      for(let i=0;i<arr.length;i++){
+        const b=arr[i]; b.y+=b.v*step; b.w+=.03*step;
+        if(b.y<-20 || b.y>cv.height+16) continue;
+        g.rect(b.x+Math.sin(b.w)*20, b.y, b.s, b.s*.6);
+      }
+      g.fillStyle=cols[c]; g.fill();
+    }
+  };
+  stopConfetti=false; confettiFrames=0;
+  if(reduced){ paint(0); confettiFrames=1; return; }
+  let last=0, acc=0; const t0=performance.now(), gap=low?40:32, limit=low?4800:5600;
+  requestAnimationFrame(function tick(t){
+    if(stopConfetti || t-t0>limit){ g.clearRect(0,0,cv.width,cv.height); return; }
+    if(!last){ last=t; requestAnimationFrame(tick); return; }
+    acc+=t-last; last=t;
+    if(acc>=gap){ const step=Math.min(3, acc/16.7); acc=0; paint(step); confettiFrames++; }
+    requestAnimationFrame(tick);
+  });
 }
 
 /* ===== Screens & setup ===== */
@@ -619,9 +651,9 @@ $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
 $("muteBtn").onclick = () => { S.muted=!S.muted; $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
-const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
+const toSetup = () => { clearConfetti(); cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
-$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); };
+$("againBtn").onclick = () => { clearConfetti(); $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); };
 function relayout(){
   if(layoutPortrait() === PORTRAIT || !S.players.length) return;
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
@@ -653,7 +685,7 @@ applyTheme(); renderSetup();
 try{ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
 
 /* Debug/test hooks (harmless; no network, nothing stored) */
-window.__lg = {forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout};
+window.__lg = {forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout, confetti, reducedMotion, get confettiFrames(){ return confettiFrames; }};
 </script>
 </body>
 </html>
