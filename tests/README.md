@@ -18,3 +18,5 @@ Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=fol
 The same run happens on every pull request (`.github/workflows/test.yml`).
 
 `node --test tests/integration.test.cjs` exercises extracted runtime functions with deterministic Web Audio, timer and UI stubs: opt-in audio, hidden/pagehide cancellation, duplicate loop prevention, pending resume invalidation and birthday/ordinary landing cue parity. These complement, not replace, real browser and listening tests.
+
+Shared performance helper: `tests/studio-performance.mjs` is vendored from the private studio toolkit at the source blob documented in the module. The slow-phone check now reports p99 in addition to p95, rejects empty/invalid samples and adopts the improved Chrome startup diagnostics. Existing budget thresholds and busy-time approximation unchanged for comparability. Run `node --test tests/studio-performance.test.cjs`; actual slow-phone timings still require Chrome execution.
