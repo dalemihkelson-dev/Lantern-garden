@@ -12,5 +12,9 @@
 
 `node --test tests/*.test.cjs` runs the static checks: `privacy.test.cjs` (no network calls or external URLs, only the three storage keys, no hard-coded dates) and `voice-free.test.cjs`.
 
+The same run also checks the opt-in adventure prototype (`?play=adventure`): with the flag absent, mystery squares are not marked and landing on them does not open anything; with the flag, a fixed seed table picks treasure, a flower tap, a frog peek, or count-the-frogs, including a gentle miss and a reduced-motion finish.
+
+`node tests/adventure-perf.js` is the 8x slow-phone frame check for count-the-frogs (not part of CI). `node tests/perf.js` on the `perf/slow-phone` branch is the 4x check for the ordinary board; it is not in this branch.
+
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).

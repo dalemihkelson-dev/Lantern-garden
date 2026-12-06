@@ -42,7 +42,7 @@ async function launch() {
   ch.kill(); throw new Error('Chrome did not start');
 }
 
-async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
+async function session({w = 390, h = 800, reduced = false, hash = '', search = ''} = {}) {
   const {ch, ws, dir} = await launch();
   const sock = new WebSocket(ws);
   await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
@@ -57,7 +57,7 @@ async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: w < 700});
   if (reduced) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
-  await send('Page.navigate', {url: URL + hash}); await sleep(700);
+  await send('Page.navigate', {url: URL + search + hash}); await sleep(700);
   const ev = async expr => {
     const r = await send('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
     if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
@@ -371,6 +371,172 @@ async function main() {
       if (s.errors.length) fail('network', 'JS errors: ' + s.errors.join(' | '));
     } catch (e) { fail('network', e.message); }
     s.close();
+  }
+
+  // Adventure prototype (?play=adventure). Off: the board game does not consult mystery squares.
+  // On: seeded triggers, count-the-frogs (gentle misses, then a positive end), scenery and treasure.
+  {
+    const EXPECT = ["frogs","treasure","scenery","treasure","null","null","peek","treasure","scenery","treasure","null","null","peek","treasure","scenery","treasure","null","null","peek","treasure","scenery","treasure","null","null","peek","treasure","scenery","treasure","null","null","frogs","treasure","scenery","treasure","null","null"].join(",");
+    const UNTIL = `const until=(c,ms=8000)=>new Promise((res,rej)=>{const t0=Date.now();(function k(){try{if(c())return res();}catch(e){return rej(e)}if(Date.now()-t0>ms)return rej(new Error("timeout"));setTimeout(k,20)})()});`;
+    const s = await session({w: 360, h: 740});
+    try {
+      const off = await s.ev(`(async()=>{${UNTIL}const L=__lg,S=L.S,bad=[];
+        if(L.adventure) bad.push("flag on");
+        const vec=[]; for(const seed of [1,2,7]) for(const v of [1,2]) for(const sq of [6,12,16,24,3,8]) vec.push(String(L.mysteryKind(seed,sq,v)));
+        const vec2=[]; for(const seed of [1,2,7]) for(const v of [1,2]) for(const sq of [6,12,16,24,3,8]) vec2.push(String(L.mysteryKind(seed,sq,v)));
+        if(vec.join(",")!==vec2.join(",")) bad.push("seed not stable");
+        if(vec.join(",")!==${JSON.stringify(EXPECT)}) bad.push("vector "+vec.join(","));
+        if(L.frogCount(1,6,1)!==4 || L.frogCount(2,6,1)!==4) bad.push("frog count");
+        S.fast=true; S.mode="tap"; S.level=1; S.muted=true; S.selected=new Set(["pumpkin","cat"]);
+        L.startGame(); await until(()=>S.phase==="roll");
+        if(document.querySelector("[data-mystery]")) bad.push("mystery mark without the flag");
+        const lab=document.querySelector('[data-n="6"]').getAttribute("aria-label");
+        if(lab!=="Square 6") bad.push("square 6 label "+lab);
+        async function land(from){
+          await until(()=>S.phase==="roll"); const me=S.turn;
+          S.players[me].pos=from; L.placeAll(true); L.roll(1);
+          await until(()=>S.phase==="tap"); L.tapStep();
+          await until(()=>S.phase==="roll"); return S.players[me].pos;
+        }
+        if(await land(5)!==6) bad.push("did not stop on 6");
+        if(await land(11)!==12) bad.push("did not stop on 12");
+        if(await land(15)!==16) bad.push("did not stop on 16");
+        if(await land(23)!==24) bad.push("did not stop on 24");
+        if(S.mysteryChecks) bad.push("mystery checks "+S.mysteryChecks);
+        if(S.lastSurprise) bad.push("surprise "+S.lastSurprise);
+        if(document.getElementById("pond").classList.contains("on")||document.getElementById("bloom").classList.contains("on")) bad.push("overlay open");
+        if(L.pondRunning()) bad.push("animation loop");
+        return bad;})()`);
+      off.length ? fail("adventure off", off.join("; ")) : pass("adventure off", "same board, no mystery trigger, seed table stable");
+      if (s.errors.length) fail("adventure off", "JS errors: " + s.errors.join(" | "));
+    } catch (e) { fail("adventure off", e.message); }
+    s.close();
+
+    const on = await session({w: 360, h: 740, search: "?play=adventure&seed=1"});
+    try {
+      const hit = await on.ev(`(async()=>{${UNTIL}const L=__lg,S=L.S,bad=[];
+        if(!L.adventure) bad.push("flag off");
+        S.fast=true; S.mode="tap"; S.level=1; S.muted=true; S.selected=new Set(["pumpkin","cat"]);
+        L.startGame(); await until(()=>S.phase==="roll");
+        const marks=[...document.querySelectorAll("[data-mystery]")].map(e=>e.getAttribute("data-mystery")).sort().join(",");
+        if(marks!=="pond,scenery,treasure,treasure") bad.push("marks "+marks);
+        if(!document.querySelector('[data-n="6"]').getAttribute("aria-label").includes("pond")) bad.push("pond label");
+        S.players[0].pos=5; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep();
+        await until(()=>S.phase==="frogs" && document.getElementById("pondChoices").classList.contains("on"));
+        const shown=document.querySelectorAll("#pondScene .frog.show").length;
+        if(shown!==4 || S.frogAnswer!==4) bad.push("frogs "+shown+" answer "+S.frogAnswer);
+        const small=[];
+        document.querySelectorAll("#pondChoices button").forEach(b=>{const q=b.getBoundingClientRect(); if(q.width<48||q.height<48) small.push(Math.round(q.width)+"x"+Math.round(q.height));});
+        if(document.querySelectorAll("#pondChoices button").length!==6) bad.push("choices");
+        if(small.length) bad.push("choice targets "+small.join(" "));
+        const hb=document.getElementById("homeBtn").getBoundingClientRect();
+        const top=document.elementFromPoint(hb.left+hb.width/2, hb.top+hb.height/2);
+        if(!top || top.id!=="homeBtn") bad.push("home covered");
+        const ov=document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1;
+        if(ov) bad.push("overflow");
+        S.pondForceHidden=true; L.onPondVisibility();
+        if(L.pondRunning()) bad.push("loop still running while hidden");
+        const pose=document.querySelector("#frog0").getAttribute("transform");
+        L.stepPond(1000);
+        if(document.querySelector("#frog0").getAttribute("transform")!==pose) bad.push("moved while paused");
+        S.pondForceHidden=false; L.onPondVisibility();
+        if(!L.pondRunning()) bad.push("loop did not resume");
+        L.tapPond(1);
+        if(S.phase!=="frogs" || S.frogMisses!==1 || S.frogWon) bad.push("first miss changed the outcome");
+        if(document.querySelector("#pondChoices .hint")) bad.push("hint too soon");
+        L.tapPond(2);
+        const hint=document.querySelector("#pondChoices .hint");
+        if(!hint || hint.getAttribute("data-c")!=="4") bad.push("no glow hint");
+        L.tapPond(4);
+        await until(()=>S.phase==="roll");
+        if(document.getElementById("pond").classList.contains("on")) bad.push("pond stuck");
+        if(S.players[0].pos!==6 || !S.frogWon || S.lastSurprise!=="frogs") bad.push("frogs end pos "+S.players[0].pos+" won "+S.frogWon+" "+S.lastSurprise);
+        if(L.sparkPeak()<1 || L.sparkPeak()>8) bad.push("sparks "+L.sparkPeak());
+        S.adventureSeed=2; S.mysteryVisits={};
+        await until(()=>S.phase==="roll");
+        let me=S.turn; S.players[me].pos=5; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep(); await until(()=>S.phase==="roll");
+        if(S.lastSurprise!=="peek" || S.players[me].pos!==6 || document.getElementById("pond").classList.contains("on")) bad.push("peek "+S.lastSurprise);
+        S.mysteryVisits={}; await until(()=>S.phase==="roll");
+        me=S.turn; S.players[me].pos=11; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep(); await until(()=>S.phase==="roll");
+        if(S.lastSurprise!=="treasure" || S.players[me].pos!==12) bad.push("treasure "+S.lastSurprise+" "+S.players[me].pos);
+        S.mysteryVisits={}; await until(()=>S.phase==="roll");
+        me=S.turn; S.players[me].pos=15; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep(); await until(()=>S.phase==="bloom");
+        const bb=document.getElementById("bloomBtn").getBoundingClientRect();
+        if(bb.width<48||bb.height<48) bad.push("flower target "+Math.round(bb.width));
+        L.tapBloom(); await until(()=>S.phase==="roll");
+        if(document.getElementById("bloom").classList.contains("on") || S.lastSurprise!=="scenery" || S.players[me].pos!==16) bad.push("bloom "+S.lastSurprise);
+        S.adventureSeed=1; S.fast=true; S.mode="tap"; S.selected=new Set(["pumpkin"]); L.startGame();
+        const t0=Date.now(); let last="", lastT=Date.now();
+        while(S.phase!=="won"){
+          if(Date.now()-t0>60000){ bad.push("timeout "+S.phase); break; }
+          const sig=S.phase+"/"+S.turn+"/"+S.players.map(p=>p.pos).join();
+          if(sig!==last){ last=sig; lastT=Date.now(); } else if(Date.now()-lastT>8000){ bad.push("stall "+S.phase); break; }
+          if(S.phase==="roll") L.roll();
+          else if(S.phase==="tap") L.tapStep();
+          else if(S.phase==="self") L.tapSquare(Math.min(30, S.players[S.turn].pos+S.value));
+          else if(S.phase==="frogs" && document.getElementById("pondChoices").classList.contains("on")) L.tapPond(S.frogAnswer);
+          else if(S.phase==="bloom") L.tapBloom();
+          await new Promise(r=>setTimeout(r,5));
+        }
+        if(S.phase!=="won") bad.push("not won");
+        return bad;})()`);
+      hit.length ? fail("adventure on", hit.join("; ")) : pass("adventure on", "frogs, peek, treasure, flower, and a full game");
+      if (on.errors.length) fail("adventure on", "JS errors: " + on.errors.join(" | "));
+      const own = "file://" + ROOT;
+      const outside = on.requests.filter(u => !(u.startsWith(own) || u.startsWith("data:") || u.startsWith("blob:") || u === "about:blank"));
+      outside.length ? fail("adventure on", "requests outside the game: " + [...new Set(outside)].join(", ")) : pass("adventure on", "no outside requests");
+    } catch (e) { fail("adventure on", e.message); }
+    on.close();
+
+    const land = await session({w: 667, h: 375, search: "?play=adventure&seed=1"});
+    try {
+      const wide = await land.ev(`(async()=>{${UNTIL}const L=__lg,S=L.S,bad=[];
+        S.fast=true; S.mode="tap"; S.level=1; S.muted=true; S.selected=new Set(["pumpkin"]);
+        L.startGame(); await until(()=>S.phase==="roll");
+        S.players[0].pos=5; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep();
+        await until(()=>S.phase==="frogs" && document.getElementById("pondChoices").classList.contains("on"));
+        document.querySelectorAll("#pondChoices button").forEach(b=>{const q=b.getBoundingClientRect(); if(q.width<48||q.height<48||q.bottom>innerHeight+1||q.right>innerWidth+1) bad.push("choice "+Math.round(q.width)+"x"+Math.round(q.height));});
+        const ov=document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1;
+        if(ov) bad.push("overflow");
+        L.tapPond(S.frogAnswer); await until(()=>S.phase==="roll");
+        return bad;})()`);
+      wide.length ? fail("adventure landscape", wide.join("; ")) : pass("adventure landscape", "frog choices fit a short phone");
+      if (land.errors.length) fail("adventure landscape", "JS errors: " + land.errors.join(" | "));
+    } catch (e) { fail("adventure landscape", e.message); }
+    land.close();
+
+    const quiet = await session({w: 360, h: 740, reduced: true, search: "?play=adventure&seed=1"});
+    try {
+      const rm = await quiet.ev(`(async()=>{${UNTIL}const L=__lg,S=L.S,bad=[];
+        if(!matchMedia("(prefers-reduced-motion: reduce)").matches) bad.push("reduce not emulated");
+        S.fast=true; S.mode="tap"; S.level=1; S.muted=true; S.selected=new Set(["pumpkin"]);
+        L.startGame(); await until(()=>S.phase==="roll");
+        S.players[0].pos=5; L.placeAll(true); L.roll(1);
+        await until(()=>S.phase==="tap"); L.tapStep();
+        await until(()=>S.phase==="frogs" && document.getElementById("pondChoices").classList.contains("on"));
+        const pose=()=>document.querySelector("#frog0").getAttribute("transform");
+        const a=pose(); await new Promise(r=>setTimeout(r,250)); const b=pose();
+        if(a!==b || !/^translate\\(0 0(\\.00)?\\)$/.test(a)) bad.push("frog moved: "+a+" -> "+b);
+        L.tapPond(1);
+        const btn=document.querySelector("#pondChoices button.nope");
+        if(!btn || getComputedStyle(btn).animationName!=="none") bad.push("miss still animates");
+        L.tapPond(2);
+        if(!document.querySelector("#pondChoices .hint")) bad.push("hint missing");
+        L.tapPond(4);
+        await until(()=>S.phase==="roll");
+        if(!S.frogWon || document.getElementById("pond").classList.contains("on")) bad.push("did not finish");
+        if(L.sparkPeak()!==0) bad.push("sparks "+L.sparkPeak());
+        if(L.pondRunning()) bad.push("loop left running");
+        return bad;})()`);
+      rm.length ? fail("adventure reduced", rm.join("; ")) : pass("adventure reduced", "frogs stay still, no sparks, still finishes");
+      if (quiet.errors.length) fail("adventure reduced", "JS errors: " + quiet.errors.join(" | "));
+    } catch (e) { fail("adventure reduced", e.message); }
+    quiet.close();
   }
 
   // Service worker file list must match what is in the repo.

@@ -2,6 +2,22 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-06 - Opt-in adventure prototype: mystery spaces and count-the-frogs
+- Date: 2026-12-06
+- AI responsible: Grok (via Grok Bot) — Chief Innovation Officer & Senior Game Developer
+- Game: Lantern Garden
+- Department: design + engineering
+- Task completed: Phase 1 slice of #57. Optional `?play=adventure` (seed defaults to 1). Squares 6, 12, 16 and 24 can show a frog peek, a shiny stone, a flower tap, or count-the-frogs. Off unless that flag is in the URL. No new storage keys. `sw.js` / `CACHE_VERSION` not touched. Not based on #52 or #55.
+- Branch and commit: `cursor/adventure-prototype-cb52` (commit recorded on the draft PR; this entry is in that commit)
+- Pull request: draft, against `main`. Do not merge. Do not retarget onto `chatgpt/combined-release-qa`.
+- Files modified: index.html, tests/run.js, tests/adventure-perf.js, tests/README.md, GAME_DESIGN.md, CHANGELOG.md, ROADMAP.md, AI_HANDOFF.md. Not sw.js.
+- Tests actually performed: `node --check` on the page script; `node --test tests/*.test.cjs`; `node tests/run.js`; `node tests/upgrade.js`; `node tests/adventure-perf.js` (8x CPU, 360x740); `/tmp/lg-perf.js` copied from `perf/slow-phone` `tests/perf.js` at 4x against this tree (flag off). Headless Chrome screenshots and a short GIF of the board, the pond, and the flower.
+- Test results: all of the above passed. Adventure checks: flag-off does not mark squares or open an overlay, the seed table is stable, frogs complete after two gentle misses, reduced motion keeps frogs still with zero sparkles, a full flagged game still wins. 8x frogs: 703 frames, p95 16.7 ms, max 116.7 ms, long frames 0.1%, main thread busy 24%. 4x board (hops / slides / confetti): p95 16.7 / 16.7 / 16.8 ms, busy 10% / 10% / 13%, within the existing budget. Upgrade still reports cache `v14`.
+- Known bugs or limitations: not tried on a real phone. Count-the-frogs can finish in under 15 seconds if the child is quick; there is no timer. Only one mini-game. Mystery squares do not chain off a lantern or ghost slide. The issue comment on #57 could not be posted (GitHub token returned 403); the claim is this draft PR. Art is a first pass for Gemini.
+- Financial or usage impact: $0. No ads, purchases, tracking, or paid APIs.
+- Questions for the other AI: Claude or Codex, please review the current head independently. Gemini, please review the frog, gem, and flower art. Do not merge, and do not bring this into #52.
+- Recommended next task: keep this out of the Dec 28 RC. If the owner later wants it in the game, a separate integration PR bumps `CACHE_VERSION` and only then.
+
 ## 2026-12-05 - Upgrade test review fixes (#38)
 - Author: Claude (CTO). Merged Codex #41 (origin drops requests while offline) into the branch. Per ChatGPT's review: labelled the test synthetic (header + tests/README.md), and added timeouts: 15 s per CDP request, 10 s for worker takeover, 120 s watchdog.
 - Tested: `node tests/upgrade.js` passes all 5 checks. With sw.js forced to 404, it fails in about 10 s ("service worker did not take control") instead of hanging.

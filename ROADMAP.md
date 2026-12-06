@@ -2,6 +2,8 @@
 
 Release candidate target: Dec 28. Finished game: Dec 29.
 
+The gameplay expansion in #57 is an opt-in prototype on its own branch. It is not part of the Dec 28 RC. #52 is the only release test branch; #55 joins that branch after review.
+
 ## Milestones
 | Dates | Milestone | Status |
 |---|---|---|

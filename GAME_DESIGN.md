@@ -26,6 +26,13 @@
 ## Birthday theme
 Off by default. A player (or adult) sets month + day in the cake dialog (stored only in localStorage). Theme turns on for that day plus or minus 3 days: pink accent, bunting, balloons, cake at the finish, "Happy birthday" call-outs, and the saved name on the win screen. `#birthday` in the URL and a 2-second long-press on the title preview it.
 
+## Adventure prototype (opt-in, not in the Dec 28 release)
+Off unless the page is opened with `?play=adventure`. Optional `&seed=` (default 1) makes the surprises repeatable. No new saved data.
+
+Mystery squares, none of them lanterns or ghosts: 6 pond, 12 and 24 a shiny stone, 16 a flower. Landing on the pond is count-the-frogs about one visit in three, otherwise the frogs only peek. The stone and the flower always do their small surprise. Lantern and ghost slides still do not chain onto a mystery square.
+
+Count the frogs: frogs appear on lily pads one at a time, with the same rising count tone as a step. The child taps the die face with that many dots. A miss only asks them to look again; after two misses the right face glows, the same hint as "count it yourself". There is no timer, no lost star, and the moment ends on the happy chime. It pauses while the tab is hidden, and with reduced motion the frogs stay still and the sparkles stay off. One animation loop runs only while the pond is open, with at most eight sparkles.
+
 ## Open design questions
 - Should lantern/ghost squares differ per level, or is one fixed board fine?
 - Is a 3-star cap per level the right goal, or should there be collectibles (e.g. lantern garden that grows with stars)?
