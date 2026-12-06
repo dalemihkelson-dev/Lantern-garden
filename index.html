@@ -36,7 +36,7 @@ button:focus-visible,[data-n]:focus-visible{outline:4px solid var(--amber);outli
   opacity:.45}
 @media (prefers-reduced-motion:no-preference){
   #setup.on::after,#game.on::after{animation:lg-firefly-drift 12s ease-in-out infinite alternate}
-  #lantern .lg-halo{animation:lg-lantern-breathe 5s ease-in-out infinite alternate}
+  #lantern .lg-halo{opacity:.85}
 }
 @keyframes lg-firefly-drift{from{transform:translateY(-4px);opacity:.3}to{transform:translateY(4px);opacity:.65}}
 @keyframes lg-lantern-breathe{from{opacity:.65}to{opacity:1}}
