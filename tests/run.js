@@ -521,7 +521,7 @@ async function main() {
         const t0=performance.now(); Math.random=()=>0.99; byId("die").click();
         const pond=byId("pond"), prompt=byId("pondCue"), choices=byId("pondChoices");
         const timer=setInterval(()=>{if(getComputedStyle(byId("stepBtn")).display!=="none") byId("stepBtn").click();},30);
-        try { await until(()=>pond.classList.contains("on")); } finally { clearInterval(timer); }
+        try { await until(()=>pond.classList.contains("on")); } catch { throw Error("first roll never opened the pond"); } finally { clearInterval(timer); }
         const opened=performance.now();
         const promptAtOpen=prompt.textContent, focusAtOpen=document.activeElement.id;
         const inertAtOpen=byId("boardWrap").inert && byId("bottom").inert;
@@ -546,7 +546,9 @@ async function main() {
       if(!r.visible || r.promptAtReady!=="Count the frogs. Pick the matching dots!" || r.labels.join(",")!=="Frog,Frog,Frog,Frog") problems.push("visible prompt or revisitable frog list missing");
       if(!Number.isFinite(r.finalDelay) || r.finalDelay>100 || r.ready>3600) problems.push("choices lagged behind final frog");
       const press=async(key,code,vk)=>{
-        await paced.send("Input.dispatchKeyEvent",{type:"rawKeyDown",key,code,windowsVirtualKeyCode:vk});
+        const event={key,code,windowsVirtualKeyCode:vk};
+        await paced.send("Input.dispatchKeyEvent",key==="Enter"
+          ? {...event,type:"keyDown",text:"\r",unmodifiedText:"\r"} : {...event,type:"rawKeyDown"});
         await paced.send("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:vk});
       };
       await press("Tab","Tab",9);
@@ -558,7 +560,7 @@ async function main() {
       await press("Enter","Enter",13);
       if(await paced.ev("document.getElementById('pondCue').textContent")!=="Yes! Great counting!") problems.push("correct answer feedback is not shown");
       const resumed=await paced.ev(`(async()=>{${UNTIL}
-        const die=document.getElementById("die"); await until(()=>die.classList.contains("ready"));
+        const die=document.getElementById("die"); try { await until(()=>die.classList.contains("ready")); } catch { throw Error("next turn never became ready after keyboard answer"); }
         return document.activeElement===die && !document.getElementById("bottom").inert && !document.getElementById("pond").classList.contains("on");
       })()`);
       if(!resumed) problems.push("focus or board did not return for next turn");
