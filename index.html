@@ -633,7 +633,7 @@ function tapSquare(n){
   if(S.phase === "tap") return tapStep();
   if(S.phase !== "self" || !n) return;   // stray taps off the stones are ignored
   const target = Math.min(END, cur().pos + S.value);
-  if(n === target){ S.phase = "moving"; sfx.up(); setPondCue("Yes! Great counting!"); const done=S.selfDone; S.selfDone=null; if(done) done(); return; }
+  if(n === target){ S.phase = "moving"; sfx.up(); say("Yes! Great counting!"); const done=S.selfDone; S.selfDone=null; if(done) done(); return; }
   S.wrong++; sfx.oops(); say(S.level===3 ? "Almost! Read the number and try again." : "Almost! Count the dots and try again.");
   const d=$("die"); d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope");
   if(S.wrong >= 2) ring(target, true);   // gentle hint after two tries
@@ -736,7 +736,7 @@ function recountFrogs(){
 function tapPond(n){
   if(S.phase!=="frogs" || !S.frogsDone || !$("pondChoices").classList.contains("on")) return;
   if(n===S.frogAnswer){
-    S.frogWon = true; sfx.up(); say("Yes! Great counting!");
+    S.frogWon = true; sfx.up(); setPondCue("Yes! Great counting!");
     if(!REDUCE()) burstSparks();
     const done = S.frogsDone; S.frogsDone = null; done();
     return;
