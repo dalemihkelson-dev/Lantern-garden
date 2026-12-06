@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {createHash} from 'node:crypto';
 import {crc32} from 'node:zlib';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {collect,archive,build} from '../tools/build-itch.mjs';
 test('archive includes exactly runtime files with valid CRC and central directory',()=>{
  const entries=collect(),zip=archive(entries);assert.equal(entries.length,11);assert.ok(entries.some(e=>e.path==='index.html'));
@@ -35,17 +37,25 @@ test('rejects unexpected runtime paths and missing runtime assets',()=>{
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
 
-test('file-only release requires an explicit launch file and no directory precache entry',()=>{
- const dir=mkdtempSync(join(tmpdir(),'lg-file-host-fixture-'));try{
-  for(const e of collect()){const dest=join(dir,e.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,e.data)}
-  const sw=join(dir,'sw.js'),originalSW=readFileSync(sw,'utf8');
-  writeFileSync(sw,originalSW.replace('"./index.html"','"./", "./index.html"'));
-  assert.throws(()=>collect(dir),/Unexpected runtime list/);
-  writeFileSync(sw,originalSW);
+test('standalone keeps its legacy identity while both itch outputs use an explicit launch file',()=>{
+ const source=readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8');
+ assert.equal(JSON.parse(source).start_url,'./');
+ assert.equal(Object.hasOwn(JSON.parse(source),'id'),false);
+ const entries=collect(),packaged=entries.find(e=>e.path==='manifest.webmanifest').data;
+ assert.deepEqual(JSON.parse(packaged),{...JSON.parse(source),start_url:'./index.html'});
+ const dir=mkdtempSync(join(tmpdir(),'lg-manifest-targets-'));try{
+  const staged=join(dir,'staged');
+  const report=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('../tools/package-itch.mjs',import.meta.url)),staged],{encoding:'utf8'}));
+  assert.deepEqual(readFileSync(join(staged,'manifest.webmanifest')),packaged);
+  assert.equal(report.files.find(e=>e.path==='manifest.webmanifest').sha256,createHash('sha256').update(packaged).digest('hex'));
+  assert.equal(readFileSync(new URL('../manifest.webmanifest',import.meta.url),'utf8'),source);
+  for(const e of entries){const dest=join(dir,e.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,e.data)}
   const manifestPath=join(dir,'manifest.webmanifest');
-  const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
-  manifest.start_url='./';
-  writeFileSync(manifestPath,JSON.stringify(manifest));
-  assert.throws(()=>collect(dir),/Unexpected app scope or icon reference/);
+  assert.throws(()=>collect(dir),/Unexpected hosted manifest identity or scope/);
+  writeFileSync(manifestPath,source);
+  assert.equal(JSON.parse(collect(dir).find(e=>e.path==='manifest.webmanifest').data).start_url,'./index.html');
+  const sw=join(dir,'sw.js');
+  writeFileSync(sw,readFileSync(sw,'utf8').replace('"./index.html"','"./", "./index.html"'));
+  assert.throws(()=>collect(dir),/Unexpected runtime list/);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

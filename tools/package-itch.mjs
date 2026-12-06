@@ -1,8 +1,9 @@
 // Stage the approved HTML game only. No upload, deployment or ZIP dependency.
-import {readFileSync,mkdirSync,copyFileSync,existsSync,statSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,dirname,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {itchManifest} from './itch-manifest.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const out=resolve(process.argv[2]||'itch-staging');
 if(existsSync(out))throw Error('Choose a new empty output path; refusing to overwrite.');
@@ -16,9 +17,10 @@ const manifest=files.map(p=>{
  if(isAbsolute(p)||p.split('/').some(x=>!x||x==='..'||x==='.')||p.includes('\\'))throw Error('Unsafe path '+p);
  const source=resolve(root,p),rel=relative(root,source);
  if(rel.startsWith('..'+sep)||isAbsolute(rel)||!statSync(source).isFile())throw Error('Invalid source '+p);
- const data=readFileSync(source);
- return {path:p,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex')};
+ const original=readFileSync(source);
+ const data=p==='manifest.webmanifest'?itchManifest(original):original;
+ return {data,path:p,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex')};
 });
 mkdirSync(out,{recursive:true});
-for(const f of manifest){const dst=resolve(out,f.path);mkdirSync(dirname(dst),{recursive:true});copyFileSync(resolve(root,f.path),dst)}
-console.log(JSON.stringify({output:out,files:manifest},null,2));
+for(const f of manifest){const dst=resolve(out,f.path);mkdirSync(dirname(dst),{recursive:true});writeFileSync(dst,f.data)}
+console.log(JSON.stringify({output:out,files:manifest.map(({data,...entry})=>entry)},null,2));

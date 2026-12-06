@@ -5,6 +5,7 @@ import {resolve,dirname,relative,isAbsolute,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {crc32} from 'node:zlib';
+import {itchManifest} from './itch-manifest.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const APPROVED=Object.freeze(['art/night-garden.svg','art/victory-woodland-frame.svg','favicon.svg','icons/apple-touch-icon.png','icons/favicon-32.png','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','index.html','manifest.webmanifest','sw.js'].sort());
 const hash=data=>createHash('sha256').update(data).digest('hex');
@@ -22,7 +23,9 @@ export function collect(root=ROOT){
  const actual=[...listed,'sw.js'].sort();
  if(JSON.stringify(actual)!==JSON.stringify(APPROVED))throw Error('Unexpected runtime list; review and explicitly update approved files');
  const entries=APPROVED.map(path=>({path,data:safeRead(path)}));
- const manifest=JSON.parse(entries.find(e=>e.path==='manifest.webmanifest').data.toString('utf8'));
+ const manifestEntry=entries.find(e=>e.path==='manifest.webmanifest');
+ manifestEntry.data=itchManifest(manifestEntry.data);
+ const manifest=JSON.parse(manifestEntry.data.toString('utf8'));
  if(manifest.start_url!=='./index.html'||manifest.scope!=='./'||!Array.isArray(manifest.icons)||manifest.icons.some(i=>!APPROVED.includes(i.src)))throw Error('Unexpected app scope or icon reference');
  return entries;
 }

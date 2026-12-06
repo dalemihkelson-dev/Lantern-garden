@@ -9,7 +9,6 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..');
 const PREFIX = '/qa/game/';
 const CHROME = process.env.CHROME || [
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium',
@@ -32,26 +31,27 @@ const localFetch = url => fetch(url, { signal: AbortSignal.timeout(1000) });
 
 async function main() {
   assert.ok(CHROME, 'Chrome is required for file-host QA; set CHROME');
+  const { collect } = await import('../tools/build-itch.mjs');
+  const files = new Map(collect().map(entry => [entry.path, entry.data]));
   let offline = false;
-  const server = http.createServer(async (req, res) => {
+  const server = http.createServer((req, res) => {
     if (offline) { req.socket.destroy(); return; }
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
     if (!pathname.startsWith(PREFIX)) { res.writeHead(404).end(); return; }
     if (pathname.endsWith('/')) { res.writeHead(403).end(); return; }
-    const file = path.resolve(ROOT, pathname.slice(PREFIX.length));
-    const type = MIME[path.extname(file)];
-    if (!file.startsWith(ROOT + path.sep) || !type) { res.writeHead(404).end(); return; }
-    try {
-      const data = await fs.readFile(file);
-      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }).end(data);
-    } catch { res.writeHead(404).end(); }
+    const file = pathname.slice(PREFIX.length);
+    const type = MIME[path.extname(file)], data = files.get(file);
+    if (!type || !data) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }).end(data);
   });
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'lg-file-host-'));
   let chrome, exited, ws, launchError;
   try {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
     const folder = 'http://127.0.0.1:' + server.address().port + PREFIX;
-    const page = folder + 'index.html';
+    const manifest = await (await localFetch(folder + 'manifest.webmanifest')).json();
+    assert.equal(manifest.start_url, './index.html', 'the packaged launch URL must name the entry file');
+    const page = new URL(manifest.start_url, folder).href;
     assert.equal((await localFetch(folder)).status, 403, 'fixture must reject the directory URL');
 
     chrome = spawn(CHROME, [
