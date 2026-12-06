@@ -12,6 +12,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const {summarize} = require('./studio-performance.mjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(ROOT, 'index.html');
@@ -29,21 +30,38 @@ const BUDGET = {p95: 50, longPct: 10, busy: 50};
 const PHASES = ['hops', 'slides', 'confetti'];
 
 async function launch() {
-  const port = 9300 + Math.floor(Math.random() * 600);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-perf-'));
-  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`,
-    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'], {stdio: 'ignore'});
-  for (let i = 0; i < 75; i++) {
-    try {
-      const list = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => {
-        let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
-      }).on('error', rej));
-      const pg = list.find(x => x.type === 'page');
-      if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
-    } catch (e) { /* not up yet */ }
-    await sleep(200);
+  // Let Chrome select a free port, then read its profile's DevToolsActivePort file.
+  // Capture bounded diagnostics rather than silently swallowing startup errors.
+  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'],
+    {stdio: ['ignore','ignore','pipe']});
+  let stderr = '', spawnError = null;
+  ch.stderr.on('data', d => { stderr = (stderr + d.toString()).slice(-6000); });
+  ch.on('error', e => { spawnError = e; });
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (spawnError || ch.exitCode !== null || ch.signalCode !== null) break;
+      try {
+        const port = Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('invalid devtools port');
+        const list = await new Promise((res, rej) => {
+          const req = http.get(`http://127.0.0.1:${port}/json/list`, r => {
+            let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
+          }).on('error', rej);
+          req.setTimeout(1000, () => req.destroy(new Error('DevTools request timed out')));
+        });
+        const pg = list.find(x => x.type === 'page' && x.webSocketDebuggerUrl);
+        if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
+      } catch (e) { /* not up yet */ }
+      await sleep(200);
+    }
+    throw new Error('Chrome did not start: ' + (spawnError?.message || ('exit=' + ch.exitCode + ', signal=' + ch.signalCode)) + '\n' + stderr);
+  } catch(e) {
+    ch.kill(); try { fs.rmSync(dir, {recursive:true,force:true}); } catch {}
+    throw e;
   }
-  ch.kill(); throw new Error('Chrome did not start');
 }
 
 const pct = (a, p) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1)]; };
@@ -83,8 +101,9 @@ async function oneRun() {
       const m1 = await metrics();
       const d = await ev(`__fr.d[${JSON.stringify(label)}]||[]`);
       const f = d.slice(1); // first delta can include the label switch
-      out[name] = {frames: f.length, p95: pct(f, .95), max: Math.max(0, ...f), long: f.filter(x => x > 50).length,
-        longPct: f.length ? 100 * f.filter(x => x > 50).length / f.length : 0,
+      const summary = summarize(f, 50); // empty or invalid captures fail instead of looking fast
+      out[name] = {frames: summary.count, p95: summary.p95Ms, p99: summary.p99Ms, max: summary.maxMs, long: summary.overBudget,
+        longPct: 100 * summary.overBudget / summary.count,
         task: m1.TaskDuration - m0.TaskDuration, script: m1.ScriptDuration - m0.ScriptDuration,
         layout: m1.LayoutDuration - m0.LayoutDuration, style: m1.RecalcStyleDuration - m0.RecalcStyleDuration, secs: 0};
     };
@@ -118,19 +137,20 @@ async function oneRun() {
 async function main() {
   if (!CHROME) { console.log('No Chrome found. Set CHROME=/path/to/chrome'); process.exit(1); }
   if (typeof WebSocket === 'undefined') { console.log('Node 22+ required (global WebSocket)'); process.exit(1); }
+  if (!Number.isSafeInteger(RUNS) || RUNS < 1 || RUNS > 20 || !Number.isFinite(RATE) || RATE < 1 || RATE > 20) throw Error('invalid --runs or --rate');
   const runs = [];
   for (let i = 0; i < RUNS; i++) runs.push(await oneRun());
   const med = {};
   let bad = 0;
   console.log(`360x740 mobile, CPU throttle ${RATE}x, ${RUNS} run(s), median per column`);
-  console.log('phase      frames  p95ms  maxms  long>50ms  long%   busy%   task_s  script_s  layout_s  style_s');
+  console.log('phase      frames  p95ms  p99ms  maxms  long>50ms  long%   busy%   task_s  script_s  layout_s  style_s');
   for (const ph of PHASES) {
     const g = k => median(runs.map(r => r[ph][k]));
-    const m = med[ph] = {frames: g('frames'), p95: g('p95'), max: g('max'), long: g('long'), longPct: g('longPct'), task: g('task'), script: g('script'), layout: g('layout'), style: g('style')};
+    const m = med[ph] = {frames: g('frames'), p95: g('p95'), p99: g('p99'), max: g('max'), long: g('long'), longPct: g('longPct'), task: g('task'), script: g('script'), layout: g('layout'), style: g('style')};
     m.busy = 100 * m.task / (m.frames * 16.7 / 1000);
     const over = m.p95 > BUDGET.p95 || m.longPct > BUDGET.longPct || m.busy > BUDGET.busy;
     if (over) bad++;
-    console.log(`${ph.padEnd(10)} ${String(m.frames).padStart(6)} ${m.p95.toFixed(1).padStart(6)} ${m.max.toFixed(1).padStart(6)} ${String(m.long).padStart(9)} ${m.longPct.toFixed(1).padStart(6)} ${m.busy.toFixed(0).padStart(5)}%  ${m.task.toFixed(2).padStart(6)}  ${m.script.toFixed(2).padStart(8)}  ${m.layout.toFixed(2).padStart(8)}  ${m.style.toFixed(2).padStart(7)}${over ? '  OVER BUDGET' : ''}`);
+    console.log(`${ph.padEnd(10)} ${String(m.frames).padStart(6)} ${m.p95.toFixed(1).padStart(6)} ${m.p99.toFixed(1).padStart(6)} ${m.max.toFixed(1).padStart(6)} ${String(m.long).padStart(9)} ${m.longPct.toFixed(1).padStart(6)} ${m.busy.toFixed(0).padStart(5)}%  ${m.task.toFixed(2).padStart(6)}  ${m.script.toFixed(2).padStart(8)}  ${m.layout.toFixed(2).padStart(8)}  ${m.style.toFixed(2).padStart(7)}${over ? '  OVER BUDGET' : ''}`);
   }
   if (JSON_OUT) console.log(JSON.stringify({runs, med}));
   console.log(`budget: p95 < ${BUDGET.p95} ms and long frames < ${BUDGET.longPct}%, main thread busy < ${BUDGET.busy}% per phase`);
