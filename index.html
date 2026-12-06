@@ -358,13 +358,21 @@ function audio(){
   if(actx && actx.state === "suspended") actx.resume().catch(()=>{});
   return actx;
 }
+// Keep queued counting and celebration sounds cancellable across screen changes.
+const fxNodes=new Set();
+function stopEffects(){
+  for(const o of fxNodes){try{o.stop()}catch{}}
+  fxNodes.clear();
+}
 function tone(freq, dur=.25, type="sine", vol=.18, delay=0){
-  vol*=level("effectsLevel"); if(S.muted||vol<=0) return; const a = audio(); if(!a) return;
+  vol*=level("effectsLevel"); if(S.muted||document.hidden||vol<=0) return; const a = audio(); if(!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.02);
-  g.gain.exponentialRampToValueAtTime(.001, t+dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+  g.gain.exponentialRampToValueAtTime(Math.min(.001,vol*.01), t+dur);
+  o.connect(g).connect(a.destination); fxNodes.add(o);
+  o.onended=()=>{fxNodes.delete(o);o.disconnect();g.disconnect()};
+  o.start(t); o.stop(t+dur+.05);
 }
 
 /* Optional background audio: bounded scheduling, no storage or network. */
@@ -389,7 +397,7 @@ for(const [b,p,d,g] of woodland.events)bgNote(a,p,t+b*beat,d*beat,g*level("music
 for(const [b,p] of [[2,84],[2.22,88],[12,81],[20,86],[20.22,84]])bgNote(a,p,t+b,.2,.025*level("ambientLevel"));
 bgTimer=setTimeout(backgroundLoop,woodland.loopBeats*beat*1000);}
 async function startBackground(){stopBackground();const token=bgGeneration;if(S.muted||document.hidden||(!level("musicLevel")&&!level("ambientLevel"))||!$("game").classList.contains("on"))return;try{const a=audio();if(!a)return;if(a.state==="suspended")await a.resume();if(token!==bgGeneration||S.muted||document.hidden||!$("game").classList.contains("on")||a.state!=="running")return;bgActive=true;backgroundLoop();}catch{if(token===bgGeneration)stopBackground();}}
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBackground()});window.addEventListener("pagehide",stopBackground);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopBackground();stopEffects()}});window.addEventListener("pagehide",()=>{stopBackground();stopEffects()});
 // Resume only on an explicit game interaction after returning from background.
 $("game").addEventListener("click",()=>{if(!bgActive&&!S.muted&&!document.hidden)startBackground()});
 
@@ -640,7 +648,7 @@ function confetti(){
 }
 
 /* ===== Screens & setup ===== */
-function show(id){ if(id!=="game")stopBackground(); document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
+function show(id){ if(id!=="game"){stopBackground();stopEffects();} document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on", s.id===id)); }
 function miniArt(l){
   const face=(x,pips,num)=>`<rect x="${x}" y="2" width="38" height="38" rx="8" fill="#fff"/>`+(num?`<text x="${x+19}" y="33" font-size="30" font-weight="800" text-anchor="middle" fill="#3a2f75">${num}</text>`
     : pips.map(k=>`<circle cx="${x+9+(k%3)*10}" cy="${11+Math.floor(k/3)*10}" r="3.6" fill="#3a2f75"/>`).join(""));
@@ -683,10 +691,10 @@ $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
 $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ const g=e.target.closest("[data-n]"); if(g) tapSquare(+g.dataset.n); } });
-$("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted)stopBackground(); else startBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
+$("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted){stopBackground();stopEffects();} else startBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { stopConfetti=true; cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
-$("againBtn").onclick = () => { stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); startBackground(); };
+$("againBtn").onclick = () => { stopEffects(); stopConfetti=true; $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); startBackground(); };
 function relayout(){
   if(layoutPortrait() === PORTRAIT || !S.players.length) return;
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
