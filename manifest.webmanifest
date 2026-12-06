@@ -2,7 +2,7 @@
   "name": "Lantern Garden",
   "short_name": "Lantern Garden",
   "description": "A free counting board game for young children and their families.",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
