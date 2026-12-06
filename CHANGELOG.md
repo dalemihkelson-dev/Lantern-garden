@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased (confetti and app icons)
+- The win celebration respects reduced motion: one still shower of confetti instead of a moving one. When motion is allowed, the pieces still fall, and the drawing stops after a few seconds.
+- The two 512px home-screen icons are much smaller (about 141 KB down to about 44 KB each). The lantern looks the same.
+
 ## Unreleased (fair rematches, cache v9)
 - "Play again" lets the next player go first, so the same player doesn't always start.
 
