@@ -25,21 +25,38 @@ const fail = (where, msg) => { failures++; console.log(`FAIL ${where}: ${msg}`);
 const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
 async function launch() {
-  const port = 9300 + Math.floor(Math.random() * 600);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-chrome-'));
-  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`,
-    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'], {stdio: 'ignore'});
-  for (let i = 0; i < 75; i++) {
-    try {
-      const list = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => {
-        let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
-      }).on('error', rej));
-      const pg = list.find(x => x.type === 'page');
-      if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
-    } catch (e) { /* not up yet */ }
-    await sleep(200);
+  // Let Chrome select a free port, then read its profile's DevToolsActivePort file.
+  // Capture bounded diagnostics rather than silently swallowing startup errors.
+  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'],
+    {stdio: ['ignore','ignore','pipe']});
+  let stderr = '', spawnError = null;
+  ch.stderr.on('data', d => { stderr = (stderr + d.toString()).slice(-6000); });
+  ch.on('error', e => { spawnError = e; });
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (spawnError || ch.exitCode !== null || ch.signalCode !== null) break;
+      try {
+        const port = Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('invalid devtools port');
+        const list = await new Promise((res, rej) => {
+          const req = http.get(`http://127.0.0.1:${port}/json/list`, r => {
+            let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
+          }).on('error', rej);
+          req.setTimeout(1000, () => req.destroy(new Error('DevTools request timed out')));
+        });
+        const pg = list.find(x => x.type === 'page' && x.webSocketDebuggerUrl);
+        if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
+      } catch (e) { /* not up yet */ }
+      await sleep(200);
+    }
+    throw new Error('Chrome did not start: ' + (spawnError?.message || ('exit=' + ch.exitCode + ', signal=' + ch.signalCode)) + '\n' + stderr);
+  } catch(e) {
+    ch.kill(); try { fs.rmSync(dir, {recursive:true,force:true}); } catch {}
+    throw e;
   }
-  ch.kill(); throw new Error('Chrome did not start');
 }
 
 async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
@@ -53,7 +70,7 @@ async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
     else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
     else if (d.method === 'Network.requestWillBeSent') requests.push(d.params.request.url);
   };
-  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
+  const send = (method, params = {}) => new Promise((r,j) => { const i = ++id; const timer=setTimeout(()=>{delete pend[i];j(new Error('CDP '+method+' timed out'));}, 75000); pend[i] = d => {clearTimeout(timer);if(d.error)j(new Error('CDP '+method+': '+d.error.message));else r(d);}; try{sock.send(JSON.stringify({id: i, method, params}));}catch(e){clearTimeout(timer);delete pend[i];j(e)} });
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: w < 700});
   if (reduced) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
@@ -344,6 +361,16 @@ async function main() {
       const t = await session({w: 390, h: 800, hash: '#birthday'});
       const on = await t.ev(`document.body.classList.contains('bday')`);
       on ? pass('birthday', '#birthday preview turns it on') : fail('birthday', '#birthday did not turn it on');
+      // Birthday mode: lanterns celebrate (cake), ghost squares still say "Boo!" (a setback, not a party).
+      const cue = await t.ev(`(async()=>{const L=__lg,S=L.S,seen=[],orig=window.popNumber;window.popNumber=(x,...r)=>{seen.push(String(x));return orig(x,...r)};
+        const first=(o)=>+Object.keys(o).map(Number).filter(n=>n>1).sort((a,b)=>a-b)[0];
+        const run=async sq=>{seen.length=0;S.fast=true;S.mode='auto';L.startGame(['pumpkin']);await new Promise(r=>setTimeout(r,300));
+          S.players[0].pos=sq-1;L.placeAll(true);L.roll(1);const t0=Date.now();while(S.players[0].pos===sq-1&&Date.now()-t0<5000)await new Promise(r=>setTimeout(r,20));
+          await new Promise(r=>setTimeout(r,2500));return seen.slice(0,3).join(' ')};
+        const g=await run(first(GHOSTS)),l=await run(first(LANTERNS));window.popNumber=orig;return {g,l}})()`);
+      (cue.g.includes('Boo!') && !cue.g.includes('\u{1F382}') && cue.l.includes('\u{1F382}'))
+        ? pass('birthday cues', 'ghost squares say Boo!, lanterns show the cake')
+        : fail('birthday cues', `ghost: "${cue.g}", lantern: "${cue.l}"`);
       const res = await t.ev(PLAY(['pumpkin', 'cat'], 'tap'));
       res === 'won' ? pass('birthday play', 'reached the end') : fail('birthday play', res);
       if (t.errors.length) fail('birthday', 'JS errors: ' + t.errors.join(' | '));
