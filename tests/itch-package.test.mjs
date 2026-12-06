@@ -34,3 +34,18 @@ test('rejects unexpected runtime paths and missing runtime assets',()=>{
   writeFileSync(sw,original);rmSync(join(dir,'art/night-garden.svg'));assert.throws(()=>collect(dir));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('file-only release requires an explicit launch file and no directory precache entry',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'lg-file-host-fixture-'));try{
+  for(const e of collect()){const dest=join(dir,e.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,e.data)}
+  const sw=join(dir,'sw.js'),originalSW=readFileSync(sw,'utf8');
+  writeFileSync(sw,originalSW.replace('"./index.html"','"./", "./index.html"'));
+  assert.throws(()=>collect(dir),/Unexpected runtime list/);
+  writeFileSync(sw,originalSW);
+  const manifestPath=join(dir,'manifest.webmanifest');
+  const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+  manifest.start_url='./';
+  writeFileSync(manifestPath,JSON.stringify(manifest));
+  assert.throws(()=>collect(dir),/Unexpected app scope or icon reference/);
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});

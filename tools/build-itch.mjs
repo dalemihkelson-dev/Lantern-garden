@@ -18,12 +18,12 @@ export function collect(root=ROOT){
  };
  const sw=safeRead('sw.js').toString('utf8'),m=sw.match(/const FILES\s*=\s*\[([\s\S]*?)\];/);
  if(!m)throw Error('Missing precache list');
- const listed=[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]).filter(x=>x!=='./').map(x=>x.replace(/^\.\//,''));
+ const listed=[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]).map(x=>x.replace(/^\.\//,''));
  const actual=[...listed,'sw.js'].sort();
  if(JSON.stringify(actual)!==JSON.stringify(APPROVED))throw Error('Unexpected runtime list; review and explicitly update approved files');
  const entries=APPROVED.map(path=>({path,data:safeRead(path)}));
  const manifest=JSON.parse(entries.find(e=>e.path==='manifest.webmanifest').data.toString('utf8'));
- if(manifest.start_url!=='./'||manifest.scope!=='./'||!Array.isArray(manifest.icons)||manifest.icons.some(i=>!APPROVED.includes(i.src)))throw Error('Unexpected app scope or icon reference');
+ if(manifest.start_url!=='./index.html'||manifest.scope!=='./'||!Array.isArray(manifest.icons)||manifest.icons.some(i=>!APPROVED.includes(i.src)))throw Error('Unexpected app scope or icon reference');
  return entries;
 }
 export function archive(entries){
