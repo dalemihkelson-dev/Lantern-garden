@@ -2,6 +2,12 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-07 - Release integration branch
+- Author: Claude (CTO). Branch `release/integration` = #60 head (contains #43, #47, #52, #55) + main (#45) + #53, #54, #56, #49, #50, #48. `CACHE_VERSION` is "v18" (main is v17); FILES unchanged and all 10 exist.
+- Left out: #44 (old music study, superseded by the audio in #47; merge conflicts), #51 (itch packaging, superseded by #52's consolidated tools/tests; add/add conflicts), #46, #58, #59, #23, #25, #35.
+- Conflicts: sw.js version (v18); index.html button handlers (kept stopEffects/startBackground from #48/#47 and clearConfetti from #56); AI_HANDOFF.md (kept all entries).
+- Tested: `node --test tests/*.test.cjs tests/*.test.mjs` 29/29; `node tests/run.js` all pass; `node tests/upgrade.js` 6/6; `LG_PRIOR_BUILD` = main (v17) upgrade passes with saved stars retained; `node tests/file-host.js` pass. Not run here: `tests/perf.js`, real devices.
+
 ## 2026-12-06 - Cheaper confetti and smaller app icons
 - Date: 2026-12-06
 - AI responsible: Grok (Competitive Intelligence & Independent Review)
