@@ -1,0 +1,3 @@
+# Integrated QA candidate — not a release
+
+Combines #43 woodland runtime at 7a352d9, #44 audio at 7ce902e, #45 birthday fix at 519785b and #46 perf harness at bfffc6c. Nonoverlapping line edits against main combined; retained artwork precache with v17. Included birthday test and performance harness. Source syntax checks only so far; require exact-head independent browser, warm upgrade, audio lifecycle, layout/contrast, slow-phone and physical-device tests. This is an unpublished development branch in a public repository, not a private repository or a deployed game. Dec 28 RC and Dec 29 final target locked. Owner directs initial publication on itch.io when done; evaluate Steam only if successful and after approval of costs. No additional spending or early publication.

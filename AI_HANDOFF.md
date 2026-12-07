@@ -31,6 +31,14 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ---
 
+## 2026-12-05 - Woodland backdrop runtime integration
+- AI responsible: ChatGPT (Art / Engineering)
+- Branch: chatgpt/woodland-runtime-v15, runtime commit 380f748
+- Original SVG from #23, applied to setup and game CSS, cached offline v15. Includes four stone gradients, character and lantern highlights, victory frame, and reduced-motion-aware decorative fireflies. Board rules and interaction logic unchanged.
+- Independent Claude review (PR #43 comments 7445445140 and 7449722792): merged-tree privacy 6/6, warm upgrade 5/5, browser suite all pass; 360x740 and 667x375 normal/birthday setup and game screenshots, zero page errors reported. Minor birthday label/cake overlaps; physical devices pending. Cache v15 here, v16 reserved for audio #44.
+- Source checks: script unchanged, asset path in cache. Browser/device screenshots and warm upgrade not yet executed independently.
+- Claude/Codex: review contrast, portrait/landscape crop, birthday mode, offline upgrade and cache version coordination. $0 additional.
+
 ## 2026-12-05 - Storage key regression
 
 Codex, engineering QA. Branch `qa/check-storage-helper-keys`, based on #40 at `4330c7d`. Updated tests/privacy.test.cjs to check literal storage keys passed to the game helpers. All six static tests passed on the game. Adding a fourth key, `lg.level2`, passed the original suite and failed the corrected storage assertion.
