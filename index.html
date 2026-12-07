@@ -523,8 +523,9 @@ async function moveCurrent(tk){
 async function landSpecial(p, i, tk){
   const up = LANTERNS[p.pos], down = GHOSTS[p.pos]; if(!up && !down) return;
   await sleep(300); if(S.turnToken !== tk) return;
-  if(up){ popNumber("↑"); say("Whee! Lantern!"); sfx.up(); }
-  else if(bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
+  /* Birthday mode celebrates on lanterns (going up, where the balloons are); ghosts always mean "Boo!, slide back". */
+  if(up && bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
+  else if(up){ popNumber("↑"); say("Whee! Lantern!"); sfx.up(); }
   else  { popNumber("Boo!"); say("Boo!"); sfx.boo(); }
   await sleep(900); if(S.turnToken !== tk) return;
   /* step square by square so the jump can be counted: lanterns count up 1, 2, 3...; ghosts count down 5, 4, 3...

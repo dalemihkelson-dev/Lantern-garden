@@ -344,6 +344,16 @@ async function main() {
       const t = await session({w: 390, h: 800, hash: '#birthday'});
       const on = await t.ev(`document.body.classList.contains('bday')`);
       on ? pass('birthday', '#birthday preview turns it on') : fail('birthday', '#birthday did not turn it on');
+      // Birthday mode: lanterns celebrate (cake), ghost squares still say "Boo!" (a setback, not a party).
+      const cue = await t.ev(`(async()=>{const L=__lg,S=L.S,seen=[],orig=window.popNumber;window.popNumber=(x,...r)=>{seen.push(String(x));return orig(x,...r)};
+        const first=(o)=>+Object.keys(o).map(Number).filter(n=>n>1).sort((a,b)=>a-b)[0];
+        const run=async sq=>{seen.length=0;S.fast=true;S.mode='auto';L.startGame(['pumpkin']);await new Promise(r=>setTimeout(r,300));
+          S.players[0].pos=sq-1;L.placeAll(true);L.roll(1);const t0=Date.now();while(S.players[0].pos===sq-1&&Date.now()-t0<5000)await new Promise(r=>setTimeout(r,20));
+          await new Promise(r=>setTimeout(r,2500));return seen.slice(0,3).join(' ')};
+        const g=await run(first(GHOSTS)),l=await run(first(LANTERNS));window.popNumber=orig;return {g,l}})()`);
+      (cue.g.includes('Boo!') && !cue.g.includes('\u{1F382}') && cue.l.includes('\u{1F382}'))
+        ? pass('birthday cues', 'ghost squares say Boo!, lanterns show the cake')
+        : fail('birthday cues', `ghost: "${cue.g}", lantern: "${cue.l}"`);
       const res = await t.ev(PLAY(['pumpkin', 'cat'], 'tap'));
       res === 'won' ? pass('birthday play', 'reached the end') : fail('birthday play', res);
       if (t.errors.length) fail('birthday', 'JS errors: ' + t.errors.join(' | '));
