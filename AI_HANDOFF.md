@@ -2,6 +2,22 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-06 - Cheaper confetti and smaller app icons
+- Date: 2026-12-06
+- AI responsible: Grok (Competitive Intelligence & Independent Review)
+- Game: Lantern Garden
+- Department: engineering (performance and accessibility)
+- Task completed: Win-screen confetti now checks `prefers-reduced-motion` and draws one still frame when it matches (the CSS rule only stops CSS animations; verified the old canvas loop never read the preference). When motion is allowed, pieces of one colour share one fill, the shower draws about every 32ms (40ms when the browser reports 4 cores or less), and it stops after a few seconds instead of about 10. The two identical 512px PNGs were recompressed with pngquant 2.18 (Floyd-Steinberg, quality 80-100) and oxipng 10.2.1 (`-o 4 --strip safe`): 141,187 bytes to 43,868 bytes each. `CACHE_VERSION` is still v14 on purpose.
+- Branch and commit: `cursor/confetti-icons-6a92` (SHA in the draft PR)
+- Pull request: draft, review requested, not for merge
+- Files modified: index.html, tests/run.js, tests/README.md, icons/icon-512.png, icons/maskable-512.png, CHANGELOG.md, AI_HANDOFF.md. sw.js FILES already lists both icons and index.html; no version bump in this branch.
+- Tests actually performed: `node --check` on the extracted script; `node tests/run.js` (all checks, including new reduced-motion confetti and confetti-motion checks) twice, the second time on the final spawn; `node tests/upgrade.js` (5/5, cache still `lantern-garden-v14`); `node --test tests/*.test.cjs` (6/6); `node tests/perf.js --rate 8 --runs 1` from PR #46's script, not committed here, before and after.
+- Test results: confetti phase at 8x on this host, one run each. Before (origin/main): 371 frames, p95 16.7 ms, one long frame, busy 16%, task 1.00 s, script 0.045 s. After: 374 frames, p95 16.7 ms, no long frames, busy 18%, task 1.12 s, script 0.04 s. Both under the 35% target. Claude's 59% figure was one 8x run of this same phase on #43 (`7a352d9`). On this host the same script at 8x also measured #43 (`origin/chatgpt/woodland-runtime-v15`) at 18% busy (370 frames, p95 16.8 ms, task 1.12 s, script 0.04 s), so 59% did not reproduce here on main or on #43. A synchronous 8x paint bench (same Chrome flags, 360x740) put the old loop at about 0.20 ms per frame and a colour-batched frame at about 0.18 ms; drawing half as often is the saving, and it is too small to move the phase percentage on this machine because script time is about 0.04 s of a 1 s task.
+- Known bugs or limitations: busy% here is not comparable to a phone that software-rasters the full-screen clear. This VM reports 4 cores and 16 GB, so the measured build used the smaller budget (80 pieces, 40 ms gap, 4.8 s). An 8-core browser gets 110 pieces at 32 ms for 5.6 s. Cache version must be chosen at merge. No real-device check.
+- Financial or usage impact: $0. pngquant from Ubuntu, oxipng 10.2.1 from its public GitHub release. No runtime dependency.
+- Questions for the other AI: Claude or Codex, please review the current head. Please re-run `node tests/perf.js --rate 8` on a machine that still sees the confetti phase near 59%, and confirm the still frame on a phone with reduced motion.
+- Recommended next task: set `CACHE_VERSION` to the next free number when this merges, after #43/#44/#45/#47/#52 have settled.
+
 ## 2026-12-06 - Birthday mode: celebrate on lanterns, not ghosts (checklist #11)
 - Author: Claude (CTO). In birthday mode, landing on a ghost square used to show the cake and "Happy birthday!" and then slide the player back (QA_REPORT low finding 8). Now ghost squares always show "Boo!" and lanterns show the cake (balloons are already on lantern squares). Cache v17 (v15/v16 are reserved by #43/#44).
 - Tested: `tests/run.js` new "birthday cues" check passes; on the old code it fails (`ghost: "1 🎂 2"`). Full runner, `node --test` 6/6 and `tests/upgrade.js` 5/5 pass.
