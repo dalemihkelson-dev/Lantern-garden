@@ -25,21 +25,38 @@ const fail = (where, msg) => { failures++; console.log(`FAIL ${where}: ${msg}`);
 const pass = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
 async function launch() {
-  const port = 9300 + Math.floor(Math.random() * 600);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-chrome-'));
-  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', `--remote-debugging-port=${port}`,
-    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'], {stdio: 'ignore'});
-  for (let i = 0; i < 75; i++) {
-    try {
-      const list = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => {
-        let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
-      }).on('error', rej));
-      const pg = list.find(x => x.type === 'page');
-      if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
-    } catch (e) { /* not up yet */ }
-    await sleep(200);
+  // Let Chrome select a free port, then read its profile's DevToolsActivePort file.
+  // Capture bounded diagnostics rather than silently swallowing startup errors.
+  const ch = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+    `--user-data-dir=${dir}`, '--autoplay-policy=no-user-gesture-required', 'about:blank'],
+    {stdio: ['ignore','ignore','pipe']});
+  let stderr = '', spawnError = null;
+  ch.stderr.on('data', d => { stderr = (stderr + d.toString()).slice(-6000); });
+  ch.on('error', e => { spawnError = e; });
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (spawnError || ch.exitCode !== null || ch.signalCode !== null) break;
+      try {
+        const port = Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('invalid devtools port');
+        const list = await new Promise((res, rej) => {
+          const req = http.get(`http://127.0.0.1:${port}/json/list`, r => {
+            let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
+          }).on('error', rej);
+          req.setTimeout(1000, () => req.destroy(new Error('DevTools request timed out')));
+        });
+        const pg = list.find(x => x.type === 'page' && x.webSocketDebuggerUrl);
+        if (pg) return {ch, ws: pg.webSocketDebuggerUrl, dir};
+      } catch (e) { /* not up yet */ }
+      await sleep(200);
+    }
+    throw new Error('Chrome did not start: ' + (spawnError?.message || ('exit=' + ch.exitCode + ', signal=' + ch.signalCode)) + '\n' + stderr);
+  } catch(e) {
+    ch.kill(); try { fs.rmSync(dir, {recursive:true,force:true}); } catch {}
+    throw e;
   }
-  ch.kill(); throw new Error('Chrome did not start');
 }
 
 async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
@@ -53,7 +70,7 @@ async function session({w = 390, h = 800, reduced = false, hash = ''} = {}) {
     else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
     else if (d.method === 'Network.requestWillBeSent') requests.push(d.params.request.url);
   };
-  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend[i] = r; sock.send(JSON.stringify({id: i, method, params})); });
+  const send = (method, params = {}) => new Promise((r,j) => { const i = ++id; const timer=setTimeout(()=>{delete pend[i];j(new Error('CDP '+method+' timed out'));}, 75000); pend[i] = d => {clearTimeout(timer);if(d.error)j(new Error('CDP '+method+': '+d.error.message));else r(d);}; try{sock.send(JSON.stringify({id: i, method, params}));}catch(e){clearTimeout(timer);delete pend[i];j(e)} });
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: w < 700});
   if (reduced) await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
@@ -302,6 +319,46 @@ async function main() {
       r.length ? fail('reduced-motion cues', r.join('; ')) : pass('reduced-motion cues', 'Boo! and the ghost count stay visible without animation');
       if (s.errors.length) fail('reduced-motion cues', 'JS errors: ' + s.errors.join(' | '));
     } catch (e) { fail('reduced-motion cues', e.message); }
+    s.close();
+  }
+
+  // The win confetti is a canvas loop, which the reduced-motion CSS rule does not stop.
+  // With the preference on, it must be one still frame that stays put. Without it, pieces keep falling.
+  {
+    const s = await session({w: 390, h: 800, reduced: true});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[],cv=document.getElementById('confetti'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const L=__lg,S=L.S;
+        const until=async(fn,ms=8000)=>{const end=Date.now()+ms;while(!fn()){if(Date.now()>end)throw Error('timeout '+S.phase);await wait(10)}};
+        if(!L.reducedMotion()) bad.push('prefers-reduced-motion was not reduce');
+        S.fast=true;S.mode='auto';S.level=1;L.startGame(['pumpkin']);
+        await until(()=>S.phase==='roll');
+        S.players[0].pos=28;L.placeAll(true);L.roll(2);
+        await until(()=>S.phase==='won');
+        await wait(500);
+        if(L.confettiFrames!==1) bad.push('still frame drew '+L.confettiFrames+' times');
+        const img=cv.getContext('2d').getImageData(0,0,cv.width,Math.min(cv.height,420)).data;
+        let ink=0; for(let i=3;i<img.length;i+=40) if(img[i]>20) ink++;
+        if(ink<5) bad.push('still frame is empty ('+ink+')');
+        const again=document.getElementById('againBtn').getBoundingClientRect();
+        if(again.width<48||again.height<48) bad.push('Play again target '+Math.round(again.width)+'x'+Math.round(again.height));
+        return bad})()`);
+      r.length ? fail('reduced-motion confetti', r.join('; ')) : pass('reduced-motion confetti', 'one still celebratory frame, loop not running');
+      if (s.errors.length) fail('reduced-motion confetti', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('reduced-motion confetti', e.message); }
+    s.close();
+  }
+  {
+    const s = await session({w: 390, h: 800});
+    try {
+      const r = await s.ev(`(async()=>{const bad=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+        if(__lg.reducedMotion()) bad.push('reduced motion unexpectedly on');
+        __lg.confetti(); await wait(450);
+        if(__lg.confettiFrames<3) bad.push('confetti barely moved ('+__lg.confettiFrames+' frames)');
+        return bad})()`);
+      r.length ? fail('confetti motion', r.join('; ')) : pass('confetti motion', 'pieces keep falling when motion is allowed');
+      if (s.errors.length) fail('confetti motion', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail('confetti motion', e.message); }
     s.close();
   }
 

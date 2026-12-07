@@ -27,6 +27,8 @@ jobs:
         run: SHOTS=shots node tests/run.js
       - name: Offline upgrade test (old installed build -> new build, then offline)
         run: node tests/upgrade.js
+      - name: File-only host test (HTTP 403 directory, then offline)
+        run: node tests/file-host.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
