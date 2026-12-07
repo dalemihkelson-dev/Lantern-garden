@@ -1,5 +1,5 @@
 /* Lantern Garden service worker: offline cache. Bump CACHE_VERSION in any release that changes a cached file. */
-const CACHE_VERSION = "v21";
+const CACHE_VERSION = "v18";
 const CACHE = "lantern-garden-" + CACHE_VERSION;
 // Some static hosts serve explicit files only; do not require a response for the directory URL.
 const FILES = ["./index.html", "./manifest.webmanifest", "./favicon.svg", "./art/night-garden.svg", "./art/victory-woodland-frame.svg",
