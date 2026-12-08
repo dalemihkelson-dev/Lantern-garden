@@ -643,6 +643,9 @@ function tapSquare(n){
 const REDUCE = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pondRAF = 0, pondOn = false, sparkPeak = 0;
 const sparks = [];
+const pondWaits = new Map();
+const recountTimers = new Set();
+let pondWaitId = 0;
 function pondHidden(){ return document.hidden || !!S.pondForceHidden; }
 function pondFrame(t){
   pondRAF = 0;
@@ -668,9 +671,24 @@ function onPondVisibility(){
   else if(!pondRAF) pondRAF = requestAnimationFrame(pondFrame);
 }
 function startPondLoop(){ pondOn = true; if(!pondRAF && !pondHidden()) pondRAF = requestAnimationFrame(pondFrame); }
+const pondMotion = matchMedia("(prefers-reduced-motion: reduce)");
+pondMotion.addEventListener("change",()=>{
+  if(!pondOn || !REDUCE()) return;
+  sparks.forEach(s=>{ try{ s.el.remove(); }catch(e){} });
+  sparks.length = 0;
+});
 function stopAdventure(){
   pondOn = false;
   if(pondRAF){ cancelAnimationFrame(pondRAF); pondRAF = 0; }
+  pondWaits.forEach(w=>{
+    w.done = true;
+    document.removeEventListener("visibilitychange",w.finish);
+    clearInterval(w.poll);
+    w.resolve(false);
+  });
+  pondWaits.clear();
+  recountTimers.forEach(timer=>clearTimeout(timer));
+  recountTimers.clear();
   sparks.forEach(s=>{ try{ s.el.remove(); }catch(e){} }); sparks.length = 0;
   const pond = $("pond"), bloom = $("bloom"), choices = $("pondChoices"), btn = $("bloomBtn");
   if(pond){ pond.classList.remove("on"); pond.setAttribute("aria-hidden","true"); }
@@ -682,22 +700,37 @@ function stopAdventure(){
   if(btn) btn.classList.remove("open");
 }
 if(ADVENTURE) addEventListener("visibilitychange", onPondVisibility);
-async function waitVisible(ms){
+async function waitVisible(ms, tk=S.turnToken){
   let left = S.fast ? 0 : ms;
   while(left > 0){
+    if(S.turnToken !== tk) return false;
     if(pondHidden()){
-      await new Promise(res => {
-        let done = false;
-        const finish = () => { if(done || pondHidden()) return; done = true; document.removeEventListener("visibilitychange", finish); clearInterval(poll); res(); };
-        document.addEventListener("visibilitychange", finish);
-        const poll = setInterval(finish, 40);
+      const visible = await new Promise(resolve=>{
+        const id = ++pondWaitId;
+        let entry;
+        const finish = () => {
+          if(entry.done || pondHidden()) return;
+          entry.done = true;
+          document.removeEventListener("visibilitychange",finish);
+          clearInterval(entry.poll);
+          pondWaits.delete(id);
+          resolve(S.turnToken === tk);
+        };
+        entry = {done:false,finish,poll:null,resolve};
+        pondWaits.set(id,entry);
+        document.addEventListener("visibilitychange",finish);
+        entry.poll = setInterval(finish,40);
+        entry.cancel = () => finish();
       });
+      if(!visible) return false;
       continue;
     }
     const slice = Math.min(40, left);
     await new Promise(r => setTimeout(r, slice));
+    if(S.turnToken !== tk) return false;
     left -= slice;
   }
+  return S.turnToken === tk;
 }
 function dotFace(n){
   return `<span class="face" aria-hidden="true">${Array.from({length:9},(_,k)=>`<i class="${FACES[n].includes(k)?"d":""}"></i>`).join("")}</span>`;
@@ -727,11 +760,19 @@ function burstSparks(){
   }
   if(sparks.length > sparkPeak) sparkPeak = sparks.length;
 }
-function recountFrogs(){
+function recountFrogs(tk=S.turnToken){
   const frogs = [...document.querySelectorAll("#pondScene .frog.show")];
   frogs.forEach(f => f.classList.remove("glow"));
   if(REDUCE() || S.fast){ frogs.forEach(f => f.classList.add("glow")); return; }
-  frogs.forEach((f,i) => setTimeout(()=>{ if(S.phase==="frogs" && !pondHidden()) f.classList.add("glow"); }, i*280));
+  recountTimers.forEach(timer=>clearTimeout(timer));
+  recountTimers.clear();
+  frogs.forEach((f,i) => {
+    const timer = setTimeout(()=>{
+      recountTimers.delete(timer);
+      if(S.turnToken === tk && S.phase==="frogs" && pondOn && !pondHidden()) f.classList.add("glow");
+    }, i*280);
+    recountTimers.add(timer);
+  });
 }
 function tapPond(n){
   if(S.phase!=="frogs" || !S.frogsDone || !$("pondChoices").classList.contains("on")) return;
@@ -745,7 +786,7 @@ function tapPond(n){
   const btn = $("pondChoices").querySelector(`[data-c="${n}"]`);
   if(btn){ btn.classList.remove("nope"); void btn.offsetWidth; btn.classList.add("nope"); }
   if(S.frogMisses >= 2){ const right = $("pondChoices").querySelector(`[data-c="${S.frogAnswer}"]`); if(right) right.classList.add("hint"); }
-  recountFrogs();
+  recountFrogs(S.turnToken);
 }
 async function setPondCue(text){ $("pondCue").textContent = text; }
 async function playFrogs(tk, count){
@@ -763,14 +804,14 @@ async function playFrogs(tk, count){
     const item = document.createElement("li"); item.textContent = "Frog";
     $("pondFrogs").appendChild(item);
     sfx.count(i);
-    if(i + 1 < count) await waitVisible(700);
+    if(i + 1 < count && !await waitVisible(700,tk)) return;
   }
   if(S.turnToken !== tk) return;
   setPondCue("Count the frogs. Pick the matching dots!");
   $("pondChoices").classList.add("on");
   await new Promise(res => { S.frogsDone = res; });
   if(S.turnToken !== tk) return;
-  await waitVisible(REDUCE() ? 180 : 700);
+  if(!await waitVisible(REDUCE() ? 180 : 700,tk)) return;
   if(S.turnToken !== tk) return;
   const returnToDie = $("pond").contains(document.activeElement);
   stopAdventure();
@@ -790,7 +831,7 @@ async function playBloom(tk){
   try{ $("bloomBtn").focus({preventScroll:true}); }catch(e){}
   await new Promise(res => { S.bloomDone = res; });
   if(S.turnToken !== tk) return;
-  await waitVisible(REDUCE() ? 200 : 800);
+  if(!await waitVisible(REDUCE() ? 200 : 800,tk)) return;
   if(S.turnToken !== tk) return;
   stopAdventure();
   S.phase = "moving";
