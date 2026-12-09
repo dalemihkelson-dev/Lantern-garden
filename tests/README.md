@@ -14,3 +14,16 @@
 
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).
+
+## Cloud CI and the portable ZIP
+
+Every pull request, every push to `main` and every manual run (Actions > test > Run workflow) does one job on a free GitHub-hosted runner:
+
+1. `node tools/ci-guard.mjs`: workflow lint (catches common mistakes; not a security boundary) (actions pinned to commit SHAs, top-level `permissions:`, no `pull_request_target`/`workflow_run`, no untrusted text in `run:`, no publishing commands unless the workflow is listed in `.github/publishing-allowlist.txt`, which doesn't exist here).
+2. Syntax and static tests.
+3. `node tools/ci-package.mjs dist`: takes the runtime file list from `sw.js` `FILES`, checks every file (exists, not empty, valid PNG with the size its name and the manifest claim, SVG has no script, no external URLs, everything `index.html` links to is precached, inline script parses), checks size budgets (index.html gzip, total, per file), then writes a reproducible ZIP (same commit, same bytes) plus `BUILD_INFO.json` (commit, cache version, sha256 of every file and of the ZIP).
+4. The ZIP is unpacked and `run.js` and `upgrade.js` run against the unpacked copy, so the tests cover the exact bytes a player gets.
+
+On a pull request the job runs twice in parallel: `head` (the exact PR commit, which makes the artifact) and `merge` (GitHub's merge of the PR into current main, to catch incompatibility with main). `tests/ci-package.test.cjs` feeds the packager broken copies (external URL, absolute/backslash/dot-segment paths, symlinks, missing or invalid manifest, wrong icon size, missing file) and checks each one fails without writing a ZIP.
+
+Where to read results (no laptop needed): the run's job summary, and the artifact `lantern-garden-<full commit sha>` (14 days). This repo is public, so any signed-in GitHub user can download the artifact: it must never contain private data. It is not a release. You can run step 3 locally too; it says "dirty" if the runtime files don't match the commit.
