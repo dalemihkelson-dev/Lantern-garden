@@ -39,7 +39,8 @@ if (!cacheVersion) fail('sw.js: CACHE_VERSION not found');
 const m = swText.match(/const FILES\s*=\s*\[([\s\S]*?)\];/);
 if (!m) throw Error('sw.js: FILES list not found');
 const listed = [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]);
-if (!listed.includes('./')) fail('sw.js FILES should include "./"');
+// The release lane precaches "./index.html" without "./" (hosts that 403 folder URLs), so only the file is required.
+if (!listed.includes('./index.html')) fail('sw.js FILES should include "./index.html"');
 const runtime = [...new Set([...listed.filter(f => f !== './').map(f => f.replace(/^\.\//, '')), 'sw.js'])].sort();
 for (const f of runtime) if (/^(tests|tools|\.github)\//.test(f) || f.startsWith('.')) fail(`dev-only path in runtime list: ${f}`);
 
