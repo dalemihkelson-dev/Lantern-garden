@@ -1,35 +1,69 @@
 name: test
+# One run per commit: checks, a portable ZIP built from the exact commit, and the browser
+# tests run against the unpacked ZIP (so CI tests the bytes a player gets).
+# Results: the job summary (Actions tab) and the "lantern-garden-<sha7>" artifact
+# (ZIP + BUILD_INFO.json). Nothing here publishes or deploys anything.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
   headless:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Workflow guard (pinned actions, least privilege, no publishing)
+        run: node tools/ci-guard.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Syntax check
         run: |
           sed -n '/<script>/,/<\/script>/p' index.html | sed '1d;$d' > /tmp/game.js
           node --check /tmp/game.js
           node --check sw.js
-          node --check tests/run.js
-          node --check tests/upgrade.js
+          for f in tests/*.js tools/*.mjs; do node --check "$f"; done
       - name: Static tests (privacy guard, voice-free cues)
         run: node --test tests/*.test.cjs
-      - name: Headless Chrome tests
-        run: SHOTS=shots node tests/run.js
-      - name: Offline upgrade test (old installed build -> new build, then offline)
-        run: node tests/upgrade.js
-      - uses: actions/upload-artifact@v4
+      - name: Package (asset, size and offline checks, then reproducible ZIP)
+        run: |
+          s=0; node tools/ci-package.mjs dist || s=$?
+          cat dist/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - name: Unpack the ZIP for testing
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          unzip -q dist/*.zip -d "$RUNNER_TEMP/pkg"
+          cp -r tests "$RUNNER_TEMP/pkg/tests"
+      - name: Headless Chrome tests (on the packaged build)
+        run: SHOTS="$GITHUB_WORKSPACE/shots" node "$RUNNER_TEMP/pkg/tests/run.js"
+      - name: Offline upgrade test (old installed build -> packaged build, then offline)
+        run: node "$RUNNER_TEMP/pkg/tests/upgrade.js"
+      - name: Result line
+        if: always()
+        run: echo "**Result:** ${{ job.status }} for \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: success()
+        with:
+          name: lantern-garden-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/BUILD_INFO.json
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: screenshots
           path: shots
           retention-days: 7
+          if-no-files-found: ignore
