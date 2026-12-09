@@ -1,8 +1,9 @@
 // Lantern Garden CI: validate the runtime files, then build a reproducible portable ZIP.
 // Node 22+, standard library only. No upload, no deploy, no network.
 //
-//   node tools/ci-package.mjs <out-dir>
+//   node tools/ci-package.mjs <out-dir> [--root <dir>]
 //
+// --root packages another checkout (tests use it for negative fixtures); default is this repo.
 // The runtime file list comes from sw.js FILES (plus sw.js itself), so the package always
 // matches what the offline cache serves. Writes to <out-dir>:
 //   lantern-garden-<sha7>.zip   portable build (STORE, fixed timestamps, sorted entries)
@@ -16,23 +17,40 @@ import { createHash } from 'node:crypto';
 import { crc32, gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 
-const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const rootArg = process.argv.indexOf('--root');
+const ROOT = realpathSync(rootArg > 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 // Budgets: generous today, so a sudden jump (an accidental embedded asset) fails CI.
 const BUDGET = { indexGzip: 40 * 1024, totalRaw: 1024 * 1024, file: 400 * 1024 };
 const sha = b => createHash('sha256').update(b).digest('hex');
 const problems = [], notes = [];
 const fail = m => problems.push(m);
 
+// A runtime path must be a plain relative POSIX path: these same strings become ZIP entry names.
+const SAFE_PATH = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
+function pathProblem(rel) {
+  if (!SAFE_PATH.test(rel)) return `unsafe runtime path (absolute, backslash, dot segment or odd characters): ${JSON.stringify(rel)}`;
+  if (rel.split('/').some(seg => seg === '.' || seg === '..')) return `dot segment in runtime path: ${rel}`;
+  return null;
+}
 function read(rel) {
+  const bad = pathProblem(rel);
+  if (bad) { fail(bad); return null; }
   const abs = resolve(ROOT, rel), r = relative(ROOT, abs);
-  if (r.startsWith('..' + sep) || isAbsolute(r)) throw Error('path escapes repo: ' + rel);
-  if (!existsSync(abs)) { fail(`missing runtime file: ${rel}`); return null; }
-  const st = lstatSync(abs);
-  if (!st.isFile()) { fail(`not a regular file (symlink or dir): ${rel}`); return null; }
+  if (r !== rel) { fail(`runtime path is not canonical: ${rel}`); return null; }
+  // Every ancestor directory and the file itself must be real (no symlinks).
+  const parts = rel.split('/');
+  for (let i = 1; i <= parts.length; i++) {
+    const p = join(ROOT, ...parts.slice(0, i));
+    if (!existsSync(p)) { fail(`missing runtime file: ${rel}`); return null; }
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) { fail(`symlink in runtime path: ${parts.slice(0, i).join('/')}`); return null; }
+    if (i < parts.length ? !st.isDirectory() : !st.isFile()) { fail(`not a regular file: ${rel}`); return null; }
+  }
   return readFileSync(abs);
 }
 
 // 1. Runtime list from sw.js
+if (!existsSync(join(ROOT, 'sw.js'))) throw Error('sw.js not found in ' + ROOT);
 const swText = readFileSync(join(ROOT, 'sw.js'), 'utf8');
 const cacheVersion = (swText.match(/CACHE_VERSION\s*=\s*"([^"]+)"/) || [])[1];
 if (!cacheVersion) fail('sw.js: CACHE_VERSION not found');
@@ -78,9 +96,17 @@ for (const { path, data } of files) {
 }
 
 // 3. Manifest
+// Fail closed: the manifest must be precached, parse, and be a JSON object.
 let manifest = null;
-try { manifest = JSON.parse(get('manifest.webmanifest')?.toString('utf8') ?? 'null'); } catch (e) { fail('manifest.webmanifest: invalid JSON'); }
+const manifestBytes = get('manifest.webmanifest');
+if (!runtime.includes('manifest.webmanifest')) fail('manifest.webmanifest is not in sw.js FILES');
+else if (manifestBytes) {
+  try { manifest = JSON.parse(manifestBytes.toString('utf8')); } catch { fail('manifest.webmanifest: invalid JSON'); }
+  if (manifest !== null && (typeof manifest !== 'object' || Array.isArray(manifest))) { fail('manifest.webmanifest: not a JSON object'); manifest = null; }
+  else if (manifest === null && !problems.some(p => p.startsWith('manifest.webmanifest'))) fail('manifest.webmanifest: JSON null');
+}
 if (manifest) {
+  if (!Array.isArray(manifest.icons) || !manifest.icons.length) fail('manifest: icons missing or empty');
   if (manifest.start_url !== './' || manifest.scope !== './') fail('manifest: start_url and scope must be "./" (site lives in a subfolder)');
   for (const ic of manifest.icons || []) {
     const d = get(ic.src);
@@ -112,6 +138,9 @@ if (total > BUDGET.totalRaw) fail(`runtime total ${total} B > budget ${BUDGET.to
 // 6. Deterministic ZIP (STORE, DOS time 1980-01-01 00:00, sorted, UTF-8 names)
 function zip(entries) {
   const local = [], central = []; let off = 0;
+  const names = entries.map(e => e.path);
+  if (names.some(n => pathProblem(n)) || new Set(names).size !== names.length || names.join('\n') !== [...names].sort().join('\n'))
+    throw Error('ZIP entry names must be unique, sorted, canonical relative paths');
   for (const { path, data } of entries) {
     const name = Buffer.from(path, 'utf8'), crc = crc32(data);
     const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x800, 6);

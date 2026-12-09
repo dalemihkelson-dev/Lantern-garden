@@ -4,10 +4,11 @@ Append a new entry at the top for every finished unit of work. Copy the template
 
 ## 2026-12-09 - Cloud CI pilot: exact-commit ZIP, asset/security checks, tests on the packaged build
 - AI responsible: Claude (CTO). Department: engineering/QA infrastructure. Owner directive "Cloud Production Infrastructure" (family-game #14).
-- Task: `tools/ci-package.mjs` (runtime list from sw.js FILES; PNG/manifest sizes, SVG safety, no external URLs, precache coverage, inline-script syntax, size budgets; reproducible STORE ZIP + BUILD_INFO.json). `tools/ci-guard.mjs` (generic workflow security guard, same file for every studio repo). `test.yml` checks out the exact PR head, packages first and runs run.js/upgrade.js on the unpacked ZIP (no duplicate browser run), pins actions to SHAs, cancels superseded runs, uploads artifact `lantern-garden-<sha>`.
+- Task: `tools/ci-package.mjs` (runtime list from sw.js FILES; PNG/manifest sizes, SVG safety, no external URLs, precache coverage, inline-script syntax, size budgets; reproducible STORE ZIP + BUILD_INFO.json). `tools/ci-guard.mjs` (generic workflow lint, not a security boundary, same file for every studio repo). `test.yml` checks out the exact PR head, packages first and runs run.js/upgrade.js on the unpacked ZIP (no duplicate browser run), pins actions to SHAs, cancels superseded runs, uploads artifact `lantern-garden-<sha>`.
 - Files: .github/workflows/test.yml, tools/ci-package.mjs, tools/ci-guard.mjs, tests/README.md, AI_HANDOFF.md. No game file or sw.js change, so no cache bump.
 - Tests (automated browser, local headless Chrome): ZIP built twice is byte-identical; injected external URL fails the package step; run.js on the unpacked ZIP "All checks passed"; upgrade.js on it 5/5; node --test 6/6; guard fails on unpinned actions, passes after.
-- Limits: budgets are coarse (index gzip 40 KB, total 1 MB, 400 KB per file). Artifacts are private-download only, 14 days. No publishing, no secrets used.
+- Limits: budgets are coarse (index gzip 40 KB, total 1 MB, 400 KB per file). Artifacts last 14 days and are downloadable by any signed-in GitHub user (public repo), so never put private data in them. No publishing, no secrets used.
+- Review fixes (President, 2026-12-09): path hardening (absolute/backslash/dot segments/symlink ancestors, canonical ZIP names), manifest fails closed, 13 negative fixtures in tests/ci-package.test.cjs, PR runs also test the merge with main, wording fixes.
 - Integration risk: open PRs that add runtime files (art/*.svg) are covered automatically through sw.js FILES; PRs that edit test.yml need a merge.
 
 ## 2026-12-06 - Birthday mode: celebrate on lanterns, not ghosts (checklist #11)

@@ -1,8 +1,12 @@
 name: test
 # One run per commit: checks, a portable ZIP built from the exact commit, and the browser
 # tests run against the unpacked ZIP (so CI tests the bytes a player gets).
-# Results: the job summary (Actions tab) and the "lantern-garden-<sha7>" artifact
-# (ZIP + BUILD_INFO.json). Nothing here publishes or deploys anything.
+# On a PR the same job also runs on GitHub's merge of the PR into current main ("merge"),
+# so both the exact head and its compatibility with main are tested.
+# Results: the job summary (Actions tab) and the "lantern-garden-<head sha>" artifact
+# (ZIP + BUILD_INFO.json). This repo is public, so artifacts can be downloaded by any
+# signed-in GitHub user for 14 days: never put private data in them.
+# Nothing here publishes or deploys anything (GitHub Pages deploys separately from main).
 on:
   pull_request:
   push:
@@ -17,17 +21,22 @@ jobs:
   headless:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ github.event_name == 'pull_request' && fromJSON('["head","merge"]') || fromJSON('["head"]') }}
+    name: headless (${{ matrix.target }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          # Test and package the exact commit (PR head, not GitHub's temporary merge commit),
-          # so the artifact and BUILD_INFO name a SHA that exists in the branch.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # head: the exact PR head commit (artifact and BUILD_INFO name a SHA in the branch).
+          # merge: GitHub's temporary merge of the PR into current main (compatibility only).
+          ref: ${{ matrix.target == 'merge' && github.sha || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Workflow guard (pinned actions, least privilege, no publishing)
+      - name: Workflow lint (pinned actions, permissions, no publishing commands)
         run: node tools/ci-guard.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Syntax check
         run: |
@@ -53,9 +62,9 @@ jobs:
         run: node "$RUNNER_TEMP/pkg/tests/upgrade.js"
       - name: Result line
         if: always()
-        run: echo "**Result:** ${{ job.status }} for \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "**Result (${{ matrix.target }}):** ${{ job.status }} for \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: success()
+        if: success() && matrix.target == 'head'
         with:
           name: lantern-garden-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
@@ -66,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.target }}
           path: shots
           retention-days: 7
           if-no-files-found: ignore
