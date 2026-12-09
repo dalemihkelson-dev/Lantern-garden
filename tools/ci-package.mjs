@@ -127,8 +127,9 @@ function zip(entries) {
   return Buffer.concat([...local, cd, end]);
 }
 
-let commit = process.env.GITHUB_SHA || '';
-if (!commit) { try { commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD']).toString().trim(); } catch { commit = 'unknown'; } }
+// The checked-out commit (CI checks out the PR head, not GitHub's merge commit).
+let commit = 'unknown';
+try { commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD']).toString().trim(); } catch {}
 let dirty = false;
 try { dirty = execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '--', ...runtime]).toString().trim() !== ''; } catch {}
 if (dirty) notes.push('runtime files differ from the commit (local build, not an exact-revision build)');

@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          # Test and package the exact commit (PR head, not GitHub's temporary merge commit),
+          # so the artifact and BUILD_INFO name a SHA that exists in the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -50,11 +53,11 @@ jobs:
         run: node "$RUNNER_TEMP/pkg/tests/upgrade.js"
       - name: Result line
         if: always()
-        run: echo "**Result:** ${{ job.status }} for \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "**Result:** ${{ job.status }} for \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: success()
         with:
-          name: lantern-garden-${{ github.sha }}
+          name: lantern-garden-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             dist/*.zip
             dist/BUILD_INFO.json
