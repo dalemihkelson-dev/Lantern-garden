@@ -26,6 +26,9 @@ jobs:
       matrix:
         target: ${{ github.event_name == 'pull_request' && fromJSON('["head","merge"]') || fromJSON('["head"]') }}
     name: headless (${{ matrix.target }})
+    defaults:
+      run:
+        shell: bash  # explicit: bash -eo pipefail, so a failure before `| tee` fails the step
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -48,7 +51,7 @@ jobs:
         run: node --test tests/*.test.cjs
       - name: Package (asset, size and offline checks, then reproducible ZIP)
         run: |
-          s=0; node tools/ci-package.mjs dist || s=$?
+          s=0; node tools/ci-package.mjs dist --exact || s=$?
           cat dist/summary.md >> "$GITHUB_STEP_SUMMARY"
           exit $s
       - name: Unpack the ZIP for testing

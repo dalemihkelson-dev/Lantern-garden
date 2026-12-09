@@ -58,3 +58,21 @@ for (const [name, [mutate, msg]] of Object.entries(bad)) {
     assert.equal(r.zip, undefined, 'no ZIP on failure');
   });
 }
+
+test('posixRelative gives canonical forward-slash paths on Windows and POSIX', async () => {
+  const { posixRelative } = await import('../tools/ci-paths.mjs');
+  const w = path.win32, p = path.posix;
+  assert.equal(posixRelative('C:\\lg', w.resolve('C:\\lg', 'icons/icon-192.png'), w), 'icons/icon-192.png');
+  assert.equal(posixRelative('C:\\lg', 'C:\\other\\x.png', w), null);
+  assert.equal(posixRelative('C:\\lg', 'D:\\lg\\x.png', w), null);
+  assert.equal(posixRelative('/lg', p.resolve('/lg', 'icons/icon-192.png'), p), 'icons/icon-192.png');
+  assert.equal(posixRelative('/lg', '/lg/../etc/passwd', p), null);
+});
+
+test('--exact fails outside a git checkout (no commit SHA)', () => {
+  const dir = fixture();
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lg-out-'));
+  const r = spawnSync(process.execPath, [TOOL, out, '--root', dir, '--exact'], { encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout + r.stderr, /--exact: git commit SHA unavailable/);
+});

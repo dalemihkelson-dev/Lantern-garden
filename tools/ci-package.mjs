@@ -1,9 +1,10 @@
 // Lantern Garden CI: validate the runtime files, then build a reproducible portable ZIP.
 // Node 22+, standard library only. No upload, no deploy, no network.
 //
-//   node tools/ci-package.mjs <out-dir> [--root <dir>]
+//   node tools/ci-package.mjs <out-dir> [--root <dir>] [--exact]
 //
 // --root packages another checkout (tests use it for negative fixtures); default is this repo.
+// --exact (used by CI) fails if the git SHA is unavailable or runtime files differ from it.
 // The runtime file list comes from sw.js FILES (plus sw.js itself), so the package always
 // matches what the offline cache serves. Writes to <out-dir>:
 //   lantern-garden-<sha7>.zip   portable build (STORE, fixed timestamps, sorted entries)
@@ -11,11 +12,13 @@
 //   summary.md                  short Markdown report (CI appends it to the job summary)
 // Exits 1 if any check fails.
 import { readFileSync, writeFileSync, mkdirSync, lstatSync, existsSync, realpathSync } from 'node:fs';
-import { resolve, dirname, relative, isAbsolute, sep, join } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { crc32, gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { posixRelative } from './ci-paths.mjs';
 
 const rootArg = process.argv.indexOf('--root');
 const ROOT = realpathSync(rootArg > 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '..'));
@@ -35,8 +38,8 @@ function pathProblem(rel) {
 function read(rel) {
   const bad = pathProblem(rel);
   if (bad) { fail(bad); return null; }
-  const abs = resolve(ROOT, rel), r = relative(ROOT, abs);
-  if (r !== rel) { fail(`runtime path is not canonical: ${rel}`); return null; }
+  const abs = resolve(ROOT, rel);
+  if (posixRelative(ROOT, abs) !== rel) { fail(`runtime path is not canonical: ${rel}`); return null; }
   // Every ancestor directory and the file itself must be real (no symlinks).
   const parts = rel.split('/');
   for (let i = 1; i <= parts.length; i++) {
@@ -125,7 +128,7 @@ for (const [, ref] of html.matchAll(/(?:href|src)="(?!#|data:|javascript:)([^"]+
 }
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x => x[1]);
 if (!scripts.length) fail('index.html: no inline <script>');
-const tmp = join(process.env.RUNNER_TEMP || '/tmp', `lg-inline-${process.pid}.js`);
+const tmp = join(process.env.RUNNER_TEMP || tmpdir(), `lg-inline-${process.pid}.js`);
 writeFileSync(tmp, scripts.join('\n;\n'));
 try { execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); } catch (e) { fail('index.html inline script: syntax error\n' + e.stderr); }
 
@@ -157,12 +160,13 @@ function zip(entries) {
   return Buffer.concat([...local, cd, end]);
 }
 
-// The checked-out commit (CI checks out the PR head, not GitHub's merge commit).
-let commit = 'unknown';
-try { commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD']).toString().trim(); } catch {}
-let dirty = false;
-try { dirty = execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '--', ...runtime]).toString().trim() !== ''; } catch {}
-if (dirty) notes.push('runtime files differ from the commit (local build, not an exact-revision build)');
+// The checked-out commit. With --exact (CI), a missing SHA or changed runtime files fail the build.
+const exact = process.argv.includes('--exact');
+let commit = 'unknown', dirty = false;
+try { commit = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+try { dirty = execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '--untracked-files=all', '--', ...runtime], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() !== ''; } catch { dirty = commit !== 'unknown'; }
+if (exact && !/^[0-9a-f]{40}$/.test(commit)) fail('--exact: git commit SHA unavailable');
+if (dirty) (exact ? fail : m => notes.push(m))('runtime files differ from the commit (not an exact-revision build)');
 
 const outDir = resolve(process.argv[2] || 'dist');
 mkdirSync(outDir, { recursive: true });

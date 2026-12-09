@@ -8,7 +8,7 @@ Append a new entry at the top for every finished unit of work. Copy the template
 - Files: .github/workflows/test.yml, tools/ci-package.mjs, tools/ci-guard.mjs, tests/README.md, AI_HANDOFF.md. No game file or sw.js change, so no cache bump.
 - Tests (automated browser, local headless Chrome): ZIP built twice is byte-identical; injected external URL fails the package step; run.js on the unpacked ZIP "All checks passed"; upgrade.js on it 5/5; node --test 6/6; guard fails on unpinned actions, passes after.
 - Limits: budgets are coarse (index gzip 40 KB, total 1 MB, 400 KB per file). Artifacts last 14 days and are downloadable by any signed-in GitHub user (public repo), so never put private data in them. No publishing, no secrets used.
-- Review fixes (President, 2026-12-09): path hardening (absolute/backslash/dot segments/symlink ancestors, canonical ZIP names), manifest fails closed, 13 negative fixtures in tests/ci-package.test.cjs, PR runs also test the merge with main, wording fixes.
+- Review fixes (President, 2026-12-09): Windows-safe path compare (tools/ci-paths.mjs), --exact fails on missing SHA or dirty runtime, explicit bash pipefail; path hardening (absolute/backslash/dot segments/symlink ancestors, canonical ZIP names), manifest fails closed, 13 negative fixtures in tests/ci-package.test.cjs, PR runs also test the merge with main, wording fixes.
 - Integration risk: open PRs that add runtime files (art/*.svg) are covered automatically through sw.js FILES; PRs that edit test.yml need a merge.
 
 ## 2026-12-06 - Birthday mode: celebrate on lanterns, not ghosts (checklist #11)
