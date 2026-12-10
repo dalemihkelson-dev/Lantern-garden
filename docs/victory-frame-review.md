@@ -1,0 +1,3 @@
+# Victory woodland frame — review reference
+
+Original ChatGPT SVG, 320×240, transparent center, static gradients and leaves. Decorative only: integrate behind the existing winner illustration, never replace the earned-star row, its accessible label, birthday text, focus order or controls. No added reward icons, animations, external assets or dependencies. Render portrait 360×740 and short landscape 667×375, with all four characters and 1/2/3 earned stars; check contrast, button visibility, reduced motion and birthday preview. If integrated as an external asset, precache it and allocate the next unused cache version after #32/#33. No browser/device tests performed; source inspection only. No production changes.
