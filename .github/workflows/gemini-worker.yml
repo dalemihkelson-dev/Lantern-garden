@@ -1,0 +1,77 @@
+name: Gemini engineering worker
+on:
+  push:
+    branches: [feat/gemini-engineering-worker, feat/gemini-engineering-live]
+permissions:
+  contents: read
+concurrency:
+  group: gemini-engineering-worker
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    if: github.repository == 'dalemihkelson-dev/Lantern-garden' && github.ref == 'refs/heads/feat/gemini-engineering-worker'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    outputs:
+      envelope: ${{ steps.propose.outputs.envelope }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 -m unittest discover -s tools/gemini -p 'test_*.py' -v
+      - id: propose
+        run: python3 tools/gemini/request.py simulated
+
+  live:
+    if: >-
+      github.repository == 'dalemihkelson-dev/Lantern-garden' &&
+      github.ref == 'refs/heads/feat/gemini-engineering-live' &&
+      github.event.created && github.run_attempt == '1' &&
+      vars.GEMINI_WORKER_ENABLED == 'true' &&
+      github.sha == vars.GEMINI_APPROVED_WORKER_SHA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: gemini-engineering-unattended
+    outputs:
+      envelope: ${{ steps.propose.outputs.envelope }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - id: propose
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_WORKER_API_KEY }}
+        run: python3 tools/gemini/request.py live
+
+  report:
+    needs: [simulate, live]
+    if: >-
+      ${{ always() && !cancelled() &&
+      (needs.simulate.result != 'skipped' || github.ref == 'refs/heads/feat/gemini-engineering-live') &&
+      github.repository == 'dalemihkelson-dev/Lantern-garden' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate proposal and emit receipt
+        env:
+          ENVELOPE: ${{ needs.simulate.outputs.envelope || needs.live.outputs.envelope }}
+          PRODUCER_RESULT: ${{ github.ref == 'refs/heads/feat/gemini-engineering-live' && needs.live.result || needs.simulate.result }}
+          WORKER_MODE: ${{ github.ref == 'refs/heads/feat/gemini-engineering-live' && 'live' || 'simulated' }}
+        run: python3 tools/gemini/report.py "$RUNNER_TEMP/gemini-report.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gemini-engineering-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gemini-report.json
+          retention-days: 7
+          if-no-files-found: error

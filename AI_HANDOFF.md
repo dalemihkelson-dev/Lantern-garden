@@ -2,6 +2,13 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-09 - Gemini engineering proposal worker
+- AI responsible: Codex. Department: engineering and QA.
+- Branch and review: `feat/gemini-engineering-worker`, draft PR #66. Public manifest regression assignment GEM-001 at source revision `90638a535e454f35cb4ae14b043109fd08ada48f`.
+- Work: separated bounded Gemini requests from deterministic schema and fixture validation. GitHub produces a machine-readable receipt. The simulated cycle uses a fixture response and makes zero model requests.
+- Tests: seven Python tests passed and workflow lint passed locally. The [hosted simulation](https://github.com/dalemihkelson-dev/Lantern-garden/actions/runs/48457774030) accepted the simulated proposal and uploaded its receipt. Local Windows package tests passed 19/21; two existing symlink fixtures could not create links under Windows policy.
+- Limits: live proposal generation and independent approval are pending. The live lane needs separate environment provisioning, free-tier and quota verification, and an approved worker SHA. The pilot has no recurring trigger and keeps the game, release workflows and protected connectivity environment out of scope.
+
 ## 2026-12-09 - Cloud CI pilot: exact-commit ZIP, asset/security checks, tests on the packaged build
 - AI responsible: Claude (CTO). Department: engineering/QA infrastructure. Owner directive "Cloud Production Infrastructure" (family-game #14).
 - Task: `tools/ci-package.mjs` (runtime list from sw.js FILES; PNG/manifest sizes, SVG safety, no external URLs, precache coverage, inline-script syntax, size budgets; reproducible STORE ZIP + BUILD_INFO.json). `tools/ci-guard.mjs` (generic workflow lint, not a security boundary, same file for every studio repo). `test.yml` checks out the exact PR head, packages first and runs run.js/upgrade.js on the unpacked ZIP (no duplicate browser run), pins actions to SHAs, cancels superseded runs, uploads artifact `lantern-garden-<sha>`.
