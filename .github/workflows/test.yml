@@ -49,6 +49,13 @@ jobs:
           for f in tests/*.js tools/*.mjs; do node --check "$f"; done
       - name: Static tests (privacy guard, voice-free cues)
         run: node --test tests/*.test.cjs
+      - name: Cache version check (a changed game file needs a new CACHE_VERSION in sw.js)
+        if: github.event_name == 'pull_request' && matrix.target == 'merge'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --depth=1 origin "$BASE_SHA"
+          node tools/cache-bump-check.mjs "$BASE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Package (asset, size and offline checks, then reproducible ZIP)
         run: |
           s=0; node tools/ci-package.mjs dist --exact || s=$?

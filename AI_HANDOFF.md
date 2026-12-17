@@ -2,6 +2,13 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-17 - CI: a changed game file must come with a new CACHE_VERSION
+- AI responsible: Claude (CTO). Department: engineering/QA infrastructure.
+- Task: `tools/cache-bump-check.mjs` + a PR-only CI step (merge target). If a PR changes any file in sw.js FILES (index.html, manifest, icons) and CACHE_VERSION equals main's, CI fails with "bump it in sw.js". Catches the CLAUDE.md release rule for people and for the studio agent worker, which now bumps the version itself when it edits index.html (family-game PR 61). Also catches two PRs that both bump v17 -> v18: the second one's merge has the same version as main, so it fails until re-bumped.
+- Files: tools/cache-bump-check.mjs, tests/cache-bump.test.cjs, .github/workflows/test.yml, AI_HANDOFF.md. No game file or sw.js change, so no cache bump.
+- Tests (simulated, local): `node --test tests/*.test.cjs` 23/23; the check run against past releases #36, #37 and 519785b reports ok (v12->v13, v13->v14, v14->v17); actionlint and ci-guard clean.
+- Limits: compares against the PR base only; direct pushes to main are not checked. Review: needs a non-author review (Codex).
+
 ## 2026-12-09 - Cloud CI pilot: exact-commit ZIP, asset/security checks, tests on the packaged build
 - AI responsible: Claude (CTO). Department: engineering/QA infrastructure. Owner directive "Cloud Production Infrastructure" (family-game #14).
 - Task: `tools/ci-package.mjs` (runtime list from sw.js FILES; PNG/manifest sizes, SVG safety, no external URLs, precache coverage, inline-script syntax, size budgets; reproducible STORE ZIP + BUILD_INFO.json). `tools/ci-guard.mjs` (generic workflow lint, not a security boundary, same file for every studio repo). `test.yml` checks out the exact PR head, packages first and runs run.js/upgrade.js on the unpacked ZIP (no duplicate browser run), pins actions to SHAs, cancels superseded runs, uploads artifact `lantern-garden-<sha>`.
