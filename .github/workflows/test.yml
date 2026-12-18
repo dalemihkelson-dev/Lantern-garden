@@ -63,6 +63,8 @@ jobs:
         run: SHOTS="$GITHUB_WORKSPACE/shots" node "$RUNNER_TEMP/pkg/tests/run.js"
       - name: Offline upgrade test (old installed build -> packaged build, then offline)
         run: node "$RUNNER_TEMP/pkg/tests/upgrade.js"
+      - name: File-only host test (HTTP 403 directory, then offline)
+        run: node tests/file-host.js
       - name: Result line
         if: always()
         run: echo "**Result (${{ matrix.target }}):** ${{ job.status }} for \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
