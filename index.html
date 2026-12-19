@@ -87,6 +87,8 @@ body.bday .screen::before{content:"";position:absolute;top:0;left:0;right:0;heig
   background:repeating-linear-gradient(90deg,#ff7eb6 0 28px,#ffd36e 28px 56px,#5fe0cf 56px 84px,#b7a2ff 84px 112px)}
 body.bday h1::after{content:" \1F382"}
 #winStars{font-size:3rem;letter-spacing:.1em;color:#a99fe0}#winStars b{color:var(--amber);font-weight:normal}
+#winStars .grow{width:1.1em;height:1.1em;vertical-align:-.18em;margin-left:.25em;animation:growin .9s ease-out}
+@keyframes growin{0%{transform:scale(0)}70%{transform:scale(1.25)}}
 
 /* ===== Game screen layout: top bar / board / bottom bar ===== */
 #game{justify-content:space-between;padding:8px}
@@ -111,6 +113,17 @@ body.bday h1::after{content:" \1F382"}
 .tok.slow{transition-duration:.9s}
 .hop{animation:hop .38s ease-out}
 @keyframes hop{40%{transform:translateY(-22px)}}
+/* Character reactions: a wiggle to say hello, a happy leap on a lantern, a shiver at a ghost */
+.hi{animation:hi .6s ease-in-out}
+@keyframes hi{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.yay{animation:yay .8s ease-out}
+@keyframes yay{30%{transform:translateY(-34px) rotate(-12deg)}60%{transform:translateY(-8px) rotate(12deg)}}
+.eek{animation:eek .7s linear}
+@keyframes eek{10%,50%,90%{transform:translateX(-5px)}30%,70%{transform:translateX(5px)}}
+/* Stones stepped on this move stay lit, so the count can be seen as a trail */
+[data-n].lit .st{stroke:var(--amber);stroke-width:9}
+.sp circle{animation:sp .8s ease-out forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy));opacity:0}}
 #pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:clamp(6rem,24vmin,13rem);font-weight:bold;
   color:var(--amber);text-shadow:0 6px 0 #6a4fc0,0 0 30px #000;pointer-events:none;opacity:0;text-align:center;line-height:1}
 #voiceCue{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;padding:5px 12px;border-radius:14px;background:#fff;color:#302650;font-size:clamp(13px,2.4vmin,18px);font-weight:700;text-align:center;pointer-events:none;z-index:2;box-shadow:0 1px 5px #0003}
@@ -264,6 +277,20 @@ body.bday h1::after{content:" \1F382"}
     <rect x="36" y="18" width="5" height="18" fill="#5fe0cf"/><rect x="48" y="18" width="5" height="18" fill="#b7a2ff"/><rect x="60" y="18" width="5" height="18" fill="#ff7eb6"/>
     <ellipse cx="38.5" cy="13" rx="4" ry="6" fill="#ffa63d"/><ellipse cx="50.5" cy="13" rx="4" ry="6" fill="#ffa63d"/><ellipse cx="62.5" cy="13" rx="4" ry="6" fill="#ffa63d"/>
   </symbol>
+  <!-- garden that grows with every star won (original art) -->
+  <symbol id="d-flower" viewBox="0 0 40 40">
+    <path d="M20 38V20" stroke="#4c9a4a" stroke-width="3" stroke-linecap="round"/><path d="M20 31q-8-1-9-8q8 0 9 8Zm0-3q7-1 8-7q-7 0-8 7Z" fill="#4c9a4a"/>
+    <circle cx="20" cy="7" r="5" fill="currentColor"/><circle cx="13" cy="12" r="5" fill="currentColor"/><circle cx="27" cy="12" r="5" fill="currentColor"/><circle cx="16" cy="19" r="5" fill="currentColor"/><circle cx="24" cy="19" r="5" fill="currentColor"/>
+    <circle cx="20" cy="14" r="4.5" fill="#fff6b8"/>
+  </symbol>
+  <symbol id="d-shroom" viewBox="0 0 40 40">
+    <rect x="15" y="20" width="10" height="17" rx="4" fill="#f4ecd8"/><path d="M4 24Q20 -4 36 24Q20 29 4 24Z" fill="currentColor"/>
+    <circle cx="14" cy="16" r="3" fill="#fff"/><circle cx="24" cy="11" r="2.5" fill="#fff"/><circle cx="27" cy="19" r="2" fill="#fff"/>
+  </symbol>
+  <symbol id="d-fly" viewBox="0 0 40 40">
+    <circle cx="20" cy="20" r="19" fill="url(#lg-lantern-halo)"/><ellipse cx="14" cy="15" rx="6" ry="3.5" fill="#dff6ff" opacity=".8" transform="rotate(-25 14 15)"/><ellipse cx="26" cy="15" rx="6" ry="3.5" fill="#dff6ff" opacity=".8" transform="rotate(25 26 15)"/>
+    <ellipse cx="20" cy="21" rx="4.5" ry="6.5" fill="#fff3a0"/><circle cx="20" cy="13.5" r="3" fill="#6a5a3a"/>
+  </symbol>
   <symbol id="lantern" viewBox="0 0 100 100">
     <circle class="lg-halo" cx="50" cy="52" r="46" fill="url(#lg-lantern-halo)"/>
     <path d="M50 8v12" stroke="#cbb8ff" stroke-width="5" stroke-linecap="round"/>
@@ -338,6 +365,19 @@ const CHARS = [
 // Varied small and big jumps (2-6), so every special square feels different. No landing square is itself special.
 const LANTERNS = {3:5, 9:2, 13:6, 22:3};      // square -> squares floated forward
 const GHOSTS   = {7:-2, 15:-5, 20:-3, 27:-6}; // square -> squares slid back
+/* Mix-up gardens: every new game from the Play buttons moves the lanterns and ghosts, so the path is never
+   learned by heart. Same rules in each: 4 lanterns, 4 ghosts, jumps of 2-6, no landing square is special,
+   a lantern within the first roll. Garden 0 is the original. */
+const GARDENS = [
+  [{3:5, 9:2, 13:6, 22:3},  {7:-2, 15:-5, 20:-3, 27:-6}],
+  [{4:3, 10:6, 17:2, 21:5}, {8:-3, 14:-2, 24:-6, 28:-5}],
+  [{2:6, 11:4, 16:2, 23:2}, {6:-2, 13:-3, 19:-5, 26:-6}],
+  [{5:4, 8:6, 18:3, 25:2},  {12:-3, 16:-2, 22:-5, 29:-6}]
+];
+function setGarden(g){
+  S.garden = ((g % GARDENS.length) + GARDENS.length) % GARDENS.length;
+  [LANTERNS, GHOSTS].forEach((o,k)=>{ for(const key in o) delete o[key]; Object.assign(o, GARDENS[S.garden][k]); });
+}
 const MODES = [
   {id:"tap",  icon:"\u{1F446}", label:"Tap each step"},
   {id:"auto", icon:"▶️", label:"Auto count"},
@@ -345,7 +385,7 @@ const MODES = [
 ];
 const S = {selected:new Set(["pumpkin","cat"]), mode:"tap", muted:false,
            players:[], turn:0, phase:"setup", value:0, wrong:0, fast:false,
-           level:1, dice:[1], stars:{1:0,2:0,3:0}, name:"", bdayOverride:null};
+           level:1, dice:[1], stars:{1:0,2:0,3:0}, name:"", bdayOverride:null, garden:0, games:0};
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, S.fast ? 0 : ms));
 const charOf = id => CHARS.find(c => c.id === id);
@@ -364,10 +404,11 @@ function stopEffects(){
   for(const o of fxNodes){try{o.stop()}catch{}}
   fxNodes.clear();
 }
-function tone(freq, dur=.25, type="sine", vol=.18, delay=0){
+function tone(freq, dur=.25, type="sine", vol=.18, delay=0, to=0){
   vol*=level("effectsLevel"); if(S.muted||document.hidden||vol<=0) return; const a = audio(); if(!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.value = freq;
+  if(to && o.frequency.exponentialRampToValueAtTime){ o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t+dur); }   // glide
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.02);
   g.gain.exponentialRampToValueAtTime(Math.min(.001,vol*.01), t+dur);
   o.connect(g).connect(a.destination); fxNodes.add(o);
@@ -411,6 +452,16 @@ const sfx = {
   oops:  () => { tone(300,.25,"sine",.12); tone(260,.3,"sine",.12,.15); },
   win:   () => [0,4,7,12,16,19,24].forEach((s,k)=>tone(262*Math.pow(2,s/12),.45,"triangle",.18,k*.14))
 };
+/* Character voices: every friend has a little sound of its own (synthesized here, no samples). */
+const VOICE = {
+  pumpkin: () => { tone(196,.16,"triangle",.2,0,294); tone(247,.2,"triangle",.2,.17,370); },   // boing-boing
+  cat:     () => { tone(620,.15,"sine",.15,0,990); tone(990,.3,"sine",.15,.14,700); },         // mew
+  owl:     () => { tone(370,.2,"sine",.2); tone(330,.34,"sine",.2,.26); },                      // hoo-hoo
+  ghost:   () => { tone(440,.3,"sine",.13,0,620); tone(620,.4,"sine",.13,.28,400); }            // wooo
+};
+const voice = id => { const v = VOICE[id]; if(v) v(); };
+/* A tiny buzz per counted step on phones that support it. Optional: silent when muted, never throws. */
+function buzz(ms){ if(S.muted) return; try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 function say(text){
   $("voiceCue").textContent = text;
   // Voice-free release: preserve visible and assistive-technology cues without automatic TTS.
@@ -453,6 +504,18 @@ function computeGeometry(){
 }
 computeGeometry();
 
+/* The garden grows: every star ever won (any level) plants one flower, mushroom or firefly on the board, up to
+   GROW_MAX. Spots sit in the gaps between rows, midway between columns: clear of stones, icons and tokens. */
+const GROW_MAX = 20;
+const DECOR = [["flower","#ff9ecb"],["shroom","#ff7e8a"],["fly","#fff"],["flower","#ffd36e"],["shroom","#b7a2ff"],["flower","#8fe9ff"]];
+const grown = () => Math.min(GROW_MAX, S.stars[1]+S.stars[2]+S.stars[3]);
+const decor = (k, x, y, size) => { const d = DECOR[k % DECOR.length]; return `<use href="#d-${d[0]}" x="${x}" y="${y}" width="${size}" height="${size}" style="color:${d[1]}"/>`; };
+function gardenSpots(){
+  const cols = PORTRAIT ? 4 : 5, out = [];
+  for(let k=0; k<GROW_MAX; k++){ const j = (k*7) % GROW_MAX, r = Math.floor(j/cols), c = j % cols;   // *7: spread out, not row by row
+    out.push(PORTRAIT ? {x:182+c*100, y:120+r*152+70} : {x:251+c*150, y:130+r*115+56}); }
+  return out;
+}
 function buildBoard(){
   const svg = $("board"); svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`); let h = `
   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2160"/><stop offset="1" stop-color="#1f4a5c"/></linearGradient></defs>
@@ -462,13 +525,14 @@ function buildBoard(){
   [[.04,.9],[.25,.97],[.5,.94],[.77,.98],[.96,.92]].forEach(([a,b])=>h+=`<ellipse cx="${a*VW}" cy="${b*VH}" rx="90" ry="40" fill="#1c5a56"/>`);
   h += `<polyline points="${PT.map(p=>p.x+","+p.y).join(" ")}" fill="none" stroke="#5fe0cf" stroke-opacity=".35" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`;
   h += `<text x="${PT[0].x}" y="${PT[0].y+62}" font-size="28" text-anchor="middle" fill="#cbb8ff">&#9873;</text>`;
+  h += `<g id="grown" pointer-events="none">${gardenSpots().slice(0, grown()).map((q,k)=>decor(k, q.x-17, q.y-17, 34)).join("")}</g>`;
   h += `<defs><linearGradient id="stone-normal" x2="0%" y2="100%"><stop stop-color="#514579"/><stop offset="1" stop-color="#30264f"/></linearGradient><linearGradient id="stone-lantern" x2="0%" y2="100%"><stop stop-color="#76551e"/><stop offset="1" stop-color="#594013"/></linearGradient><linearGradient id="stone-ghost" x2="0%" y2="100%"><stop stop-color="#7053ac"/><stop offset="1" stop-color="#48317e"/></linearGradient><linearGradient id="stone-finish" x2="0%" y2="100%"><stop stop-color="#ffe6a1"/><stop offset="1" stop-color="#e8b64c"/></linearGradient></defs>`;
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
     const fill = fin ? "url(#stone-finish)" : lan ? "url(#stone-lantern)" : gho ? "url(#stone-ghost)" : "url(#stone-normal)";
     h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="-1">
       <circle cx="${x}" cy="${y+4}" r="${fin?46:36}" fill="#17132f" opacity=".55" pointer-events="none"/>
-      <circle cx="${x}" cy="${y}" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
+      <circle cx="${x}" cy="${y}" class="st" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <path d="M${x-23} ${y-20}Q${x} ${y-40} ${x+23} ${y-20}" fill="none" stroke="#fff" opacity=".18" stroke-width="2" stroke-linecap="round" pointer-events="none"/>
       <text x="${x}" y="${y+(lan||gho?16:12)}" font-size="${fin?44:36}" font-weight="bold" text-anchor="middle" fill="${fin?"#3a2f75":"#fff"}">${n}</text>`;
     if(lan) h += `<use href="#lantern" x="${x-26}" y="${y-70}" width="52" height="52"/><text x="${x+30}" y="${y-44}" font-size="24" font-weight="bold" fill="#ffd36e">+${lan}</text>`;
@@ -514,7 +578,23 @@ function markCurrent(){
   S.players.forEach((p,i)=>$("tok"+i).classList.toggle("cur", i===S.turn));
   const t = $("tok"+S.turn); if(t && t.parentNode.lastElementChild !== t) t.parentNode.appendChild(t);
 }
-function hopToken(i){ const e=$("hop"+i); e.classList.remove("hop"); void e.getBoundingClientRect(); e.classList.add("hop"); }
+function react(i, cls){ const e=$("hop"+i); if(!e) return; e.classList.remove("hop","hi","yay","eek"); void e.getBoundingClientRect(); e.classList.add(cls); }
+const hopToken = i => react(i, "hop");
+/* Lantern sparkles: a short burst of 8 dots. Skipped entirely with reduced motion. */
+function sparkle(n){
+  if(reducedMotion() || !PT[n]) return; const {x,y} = PT[n], svg = $("board");
+  svg.insertAdjacentHTML("beforeend", `<g class="sp" pointer-events="none">${Array.from({length:8},(_,k)=>{ const a=k*Math.PI/4;
+    return `<circle cx="${x}" cy="${y-30}" r="5" fill="${k%2?"#ffd36e":"#fff6cf"}" style="--dx:${Math.round(Math.cos(a)*64)}px;--dy:${Math.round(Math.sin(a)*64)}px"/>`; }).join("")}</g>`);
+  const g = svg.lastElementChild; setTimeout(()=>g.remove(), 900);
+}
+/* One place for the "feel" of a landing: reaction, sparkles, buzz. */
+function juice(kind, i, n){
+  if(kind==="up"){ react(i,"yay"); sparkle(n); buzz(30); }
+  else { react(i,"eek"); buzz([40,60,40]); }
+}
+/* Trail: stones stepped on during this move stay lit until the next turn. */
+function lit(n){ const g=document.querySelector(`#board [data-n="${n}"]`); if(g) g.classList.add("lit"); }
+function clearLit(){ document.querySelectorAll("#board .lit").forEach(g=>g.classList.remove("lit")); }
 /* keyboard: squares are only in the Tab order while the player must choose one (self mode) */
 function squaresTabbable(on){ document.querySelectorAll("#board [data-n]").forEach(g=>g.setAttribute("tabindex", on?"0":"-1")); }
 function ring(n, on){ const r=document.querySelector(`[data-n="${n}"] .ring`); if(r){ r.setAttribute("opacity", on?1:0); r.classList.toggle("stone-target", on); } }
@@ -544,7 +624,7 @@ async function startTurn(){
   document.querySelectorAll("#roster .pip").forEach((e,i)=>{ e.classList.remove("now"); void e.offsetWidth; e.classList.toggle("now", i===S.turn); if(i===S.turn) e.setAttribute("aria-current","true"); else e.removeAttribute("aria-current"); });
   const w=$("who"); w.classList.remove("pulse"); void w.offsetWidth; w.classList.add("pulse");
   clearPop(); $("die").classList.remove("ready"); $("die").setAttribute("aria-label","Roll the dice"); $("stepBtn").style.display="none"; setTally(0,0);
-  markCurrent(); say(`${nameOf(p)}'s turn!`);
+  clearLit(); markCurrent(); say(`${nameOf(p)}'s turn!`); voice(p.char.id); react(S.turn, "hi");
   if(S.players.length > 1) await sleep(1000);
   if(S.turnToken !== my || S.phase !== "wait") return;
   S.phase = "roll"; $("die").classList.add("ready");
@@ -566,6 +646,7 @@ async function roll(forced){
   S.wrong = 0;
   setTally(S.level===3 && S.mode==="self" ? 0 : S.value, 0, nd===2 ? vals[0] : 0);  // numeral + self: no circles to count
   if(S.level===3 && S.mode!=="self"){ say(String(S.value)); await sleep(1100); }
+  if(nd===2 && S.mode!=="self") say(`${vals[0]} + ${vals[1]}`);   // number sentence; "Count it yourself" keeps the answer hidden
   if(S.turnToken !== tk) return;
   await sleep(500); if(S.turnToken !== tk) return; await moveCurrent(tk);
 }
@@ -581,11 +662,12 @@ async function moveCurrent(tk){
   for(let k=1; p.pos<target; k++){
     if(S.mode === "tap"){ S.phase = "tap"; await new Promise(res => { S.stepDone = res; }); if(S.turnToken !== tk) return; }
     S.phase = "moving"; p.pos++; placeToken(i, p.pos); hopToken(i);
-    sfx.count(k-1); popNumber(k, true); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
+    sfx.count(k-1); buzz(12); lit(p.pos); popNumber(k, true); say(String(k)); setTally(S.value, k, S.level===2 ? S.dice[0] : 0);
     await sleep(S.mode === "auto" || S.mode === "self" ? 900 : 500);
     if(S.turnToken !== tk) return;
   }
   $("stepBtn").style.display = "none";
+  if(S.level===2 && S.dice.length===2){ say(`${S.dice[0]} + ${S.dice[1]} = ${S.value}`); await sleep(700); if(S.turnToken !== tk) return; }
   await landSpecial(p, i, tk); if(S.turnToken !== tk) return;
   clearPop();
   if(p.pos >= END) return win(p);
@@ -599,6 +681,8 @@ async function landSpecial(p, i, tk){
   if(up && bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
   else if(up){ popNumber("↑"); say("Whee! Lantern!"); sfx.up(); }
   else  { popNumber("Boo!"); say("Boo!"); sfx.boo(); }
+  juice(up ? "up" : "boo", i, p.pos);
+  const from = p.pos;
   await sleep(900); if(S.turnToken !== tk) return;
   /* step square by square so the jump can be counted: lanterns count up 1, 2, 3...; ghosts count down 5, 4, 3...
      Same destination as before (no chaining, clamped to the board). */
@@ -608,6 +692,7 @@ async function landSpecial(p, i, tk){
     const shown = up ? k : n - k + 1; popNumber(shown, true, !up); say(String(shown));   // visible + live-region count
     await sleep(450); if(S.turnToken !== tk) return;
   }
+  if(n) say(`${from} ${up ? "+" : "\u2212"} ${n} = ${p.pos}`);   // number sentence for the jump
   await sleep(400);
 }
 function tapStep(){ if(S.phase==="tap" && S.stepDone){ const f=S.stepDone; S.stepDone=null; f(); } }
@@ -627,7 +712,9 @@ function win(p){
   $("winChar").setAttribute("viewBox","0 0 100 100"); $("winChar").innerHTML = `<use href="#ch-${p.char.id}"/>`;
   S.stars[S.level]++; lsSet("lg.stars", JSON.stringify(S.stars));
   const n = Math.min(3, S.stars[S.level]), hb = bday() && S.name;
-  $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join(""); $("winStars").setAttribute("aria-label", `${n} of 3 stars`);
+  const total = S.stars[1]+S.stars[2]+S.stars[3], grew = total <= GROW_MAX;   // this win planted something new in the garden
+  $("winStars").innerHTML = [0,1,2].map(k=>k<n?"<b>\u2605</b>":"\u2606").join("") + (grew ? `<svg class="grow" viewBox="0 0 40 40" aria-hidden="true">${decor(total-1,0,0,40)}</svg>` : "");
+  $("winStars").setAttribute("aria-label", `${n} of 3 stars` + (grew ? ". Something new grew in the garden" : ""));
   $("winText").textContent = hb ? `Happy birthday, ${S.name}!` : "Everyone played great!";
   if(hb) say("Happy birthday!"); // Never pass a child’s entered name to a potentially remote device voice.
   $("win").classList.add("on"); confetti();
@@ -713,12 +800,15 @@ function startGame(ids, first){
   show("game"); buildBoard(); showFace(1); startTurn();
 }
 $("chars").onclick = e => { const b=e.target.closest("[data-c]"); if(!b) return; audio();
-  S.selected.has(b.dataset.c) ? S.selected.delete(b.dataset.c) : S.selected.add(b.dataset.c); renderSetup(); };
+  if(S.selected.has(b.dataset.c)) S.selected.delete(b.dataset.c); else { S.selected.add(b.dataset.c); voice(b.dataset.c); }
+  renderSetup(); };
 $("count").onclick = e => { const b=e.target.closest("[data-n]"); if(!b) return; audio();
   const n=+b.dataset.n; S.selected = new Set(CHARS.slice(0,n).map(c=>c.id)); say(n===1?"One player":n+" players"); renderSetup(); };
 $("levels").onclick = e => { const b=e.target.closest("[data-l]"); if(!b) return; audio(); S.level=+b.dataset.l; tone(330+S.level*110,.2,"triangle",.15); renderSetup(); };
 $("modes").onclick = e => { const b=e.target.closest("[data-m]"); if(!b) return; S.mode=b.dataset.m; renderSetup(); };
-$("goBtn").onclick = () => { audio(); startGame(); startBackground(); };
+/* A different garden each game: follows the stars won so far, so it also changes from one visit to the next. */
+const nextGarden = () => setGarden(S.stars[1]+S.stars[2]+S.stars[3] + S.games++);
+$("goBtn").onclick = () => { audio(); nextGarden(); startGame(); startBackground(); };
 $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
@@ -726,7 +816,7 @@ $("board").addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ 
 $("muteBtn").onclick = () => { S.muted=!S.muted; if(S.muted){stopBackground();stopEffects();} else startBackground(); $("muteBtn").setAttribute("aria-pressed",String(S.muted)); $("muteBtn").setAttribute("aria-label",S.muted?"Unmute sound":"Mute sound"); $("muteBtn").innerHTML = S.muted?"&#128263;":"&#128266;"; if(S.muted && "speechSynthesis" in window) speechSynthesis.cancel(); };
 const toSetup = () => { clearConfetti(); cancelTurn(); S.phase="setup"; if("speechSynthesis" in window) speechSynthesis.cancel(); show("setup"); $("win").classList.remove("on"); };
 $("homeBtn").onclick = toSetup; $("menuBtn").onclick = toSetup;
-$("againBtn").onclick = () => { stopEffects(); clearConfetti(); $("win").classList.remove("on"); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); startBackground(); };
+$("againBtn").onclick = () => { stopEffects(); clearConfetti(); $("win").classList.remove("on"); nextGarden(); startGame(S.players.map(p=>p.char.id), (S.first||0)+1); startBackground(); };
 function relayout(){
   if(layoutPortrait() === PORTRAIT || !S.players.length) return;
   computeGeometry(); if($("game").classList.contains("on")) buildBoard();
@@ -759,7 +849,7 @@ applyTheme(); renderSetup();
 try{ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
 
 /* Debug/test hooks (harmless; no network, nothing stored) */
-window.__lg = {forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout, confetti, reducedMotion, get confettiFrames(){ return confettiFrames; }};
+window.__lg = {GARDENS, setGarden, gardenSpots, grown, VOICE, forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout, confetti, reducedMotion, get confettiFrames(){ return confettiFrames; }};
 </script>
 </body>
 </html>

@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Unreleased (upgrade pack, cache v23)
+- Mix-up gardens: each new game from the Play buttons moves the lanterns and ghosts (four balanced gardens, same rules in each).
+- The garden grows: every star won plants a flower, mushroom or firefly on the board (up to 20), and the win screen shows the new one.
+- Counting trail: the stones stepped on during a move stay lit until the next turn.
+- Number sentences in the cue line: "3 + 4 = 7" for two dice, "13 + 6 = 19" for a lantern, "15 − 5 = 10" for a ghost. "Count it yourself" does not give the sum away.
+- Characters: each has its own little sound (turn start and when picked), a hello wiggle, a happy leap on lanterns and a shiver at ghosts. Lanterns sparkle (not with reduced motion).
+- A tiny buzz per counted step on phones that support it (off when muted).
+
 ## Unreleased (confetti and app icons)
 - The win celebration respects reduced motion: one still shower of confetti instead of a moving one. When motion is allowed, the pieces still fall, and the drawing stops after a few seconds.
 - The two 512px home-screen icons are much smaller (about 141 KB down to about 44 KB each). The lantern looks the same.

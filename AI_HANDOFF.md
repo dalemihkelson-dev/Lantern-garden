@@ -2,6 +2,16 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-18 - Upgrade pack: gardens, growing garden, trail, number sentences, character voices
+- Date: 2026-12-18. AI: Claude (CTO, Fable). Game: Lantern Garden. Department: design + engineering + QA.
+- Task: owner asked for an upgrade "in every way". Added mix-up gardens (4 layouts), a garden that grows with stars (no new storage), a lit counting trail, number sentences in the cue line, per-character synthesized voices and reactions, lantern sparkles, optional step buzz. All original, synthesized or drawn inline; no assets, no network, same three storage keys.
+- Branch: `claude/project-thread-smj046`. Files: index.html, sw.js (v23), tests/run.js, tests/integration.test.cjs (new `juice` stub), docs.
+- Tests (automated browser, headless Chrome, this container): `node tests/run.js` all pass including 3 new "upgrade pack" runs (390x800, 844x390, 568x320 reduced motion); `node --test tests/*.test.cjs` 40/40; `node tests/upgrade.js` pass; `node tools/ci-package.mjs` ok (index.html gzip 21.8 KB of 40 KB); `node tests/perf.js --runs 1` at 4x throttle within budget (p95 16.8 ms). Simulated (node, 200k games per garden): solo level 1 averages 9.2 to 9.6 turns, level 2 4.8 to 4.9.
+- Not tested: real phones, how the voices sound on a phone speaker, vibration (headless Chrome has none), a child playtest.
+- Review status: needs an independent non-Claude review on the exact head, then the owner's merge.
+- Integration risks: any open branch that edits `landSpecial`, `startTurn`, `win` or the Play handlers will conflict (#58/#59/#63 adventure drafts). Next cached-file change must bump above v23.
+- Cost: $0. Next: real-phone listen to the four voices; decide what grows after 20 stars.
+
 ## 2026-12-07 - Release integration branch
 - Author: Claude (CTO). Branch `release/integration` = #60 head (contains #43, #47, #52, #55) + main (#45) + #53, #54, #56, #49, #50, #48. `CACHE_VERSION` is "v18" (main is v17); FILES unchanged and all 10 exist.
 - Left out: #44 (old music study, superseded by the audio in #47; merge conflicts), #51 (itch packaging, superseded by #52's consolidated tools/tests; add/add conflicts), #46, #58, #59, #23, #25, #35.
