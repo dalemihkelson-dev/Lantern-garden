@@ -6,6 +6,7 @@
 - a full game reaches the end at each size, in every counting mode, with 1 to 4 players, and with reduced motion
 - win confetti is one still frame when reduced motion is on, and keeps falling when it is off
 - mashing the die and the Step button, and going home mid-move, don't throw errors or leave stale turns
+- the upgrade pack (two phone sizes, plus a short landscape phone with reduced motion): every garden keeps the rules and plays to the end, the Play buttons change garden, the garden grows with stars without touching the stones and stops at 20, the counting trail lights and clears, number sentences appear (and stay hidden in "Count it yourself"), each character has a voice and reactions, and sparkles are skipped with reduced motion
 - the birthday theme is off by default, and `#birthday` turns it on
 - every file in the `sw.js` `FILES` list exists
 

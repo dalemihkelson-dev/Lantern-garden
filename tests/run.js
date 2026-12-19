@@ -418,6 +418,90 @@ async function main() {
     } catch (e) { fail('birthday', e.message); s.close(); }
   }
 
+  // Upgrade pack: mix-up gardens, growing garden, lit trail, number sentences, character voices and reactions.
+  for (const [w, h, reduced] of [[390, 800, false], [844, 390, false], [568, 320, true]]) {
+    const where = `${w}x${h}${reduced ? ' reduced motion' : ''}`;
+    const s = await session({w, h, reduced});
+    try {
+      const r = await s.ev(`(async()=>{const L=__lg,S=L.S,bad=[],$=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
+        const until=async(fn,ms=10000)=>{const end=Date.now()+ms;while(!fn()){if(Date.now()>end)throw Error('timeout in phase '+S.phase);await wait(10)}};
+        const cue=$('voiceCue'),heard=[];new MutationObserver(()=>heard.push(cue.textContent)).observe(cue,{childList:true,characterData:true,subtree:true});
+        // 1) every garden keeps the rules and can be played to the end
+        if(L.GARDENS.length<4)bad.push('fewer than 4 gardens');
+        for(let g=0;g<L.GARDENS.length;g++){
+          L.setGarden(g);const lan=Object.entries(LANTERNS).map(([k,v])=>[+k,v]),gho=Object.entries(GHOSTS).map(([k,v])=>[+k,v]),sp=new Set([...lan,...gho].map(x=>x[0]));
+          if(JSON.stringify(LANTERNS)!==JSON.stringify(L.GARDENS[g][0])||JSON.stringify(GHOSTS)!==JSON.stringify(L.GARDENS[g][1]))bad.push('garden '+g+' not applied');
+          if(lan.length!==4||gho.length!==4||sp.size!==8)bad.push('garden '+g+' needs 4 lanterns and 4 ghosts on different squares');
+          if(!lan.some(([k])=>k<=6))bad.push('garden '+g+' has no lantern within the first roll');
+          for(const [k,v] of [...lan,...gho]){const to=k+v;
+            if(k<1||k>=30||Math.abs(v)<2||Math.abs(v)>6||to<1||to>=30||sp.has(to))bad.push('garden '+g+' square '+k+' jump '+v+' breaks the rules');}
+          if(lan.some(([,v])=>v<0)||gho.some(([k,v])=>v>0||k<4))bad.push('garden '+g+' has a jump in the wrong direction or a ghost before square 4');
+          S.fast=true;S.mode='auto';S.level=1;L.startGame(['pumpkin','cat']);
+          const shown=document.querySelectorAll('#board use[href="#sq-ghost"]').length;if(shown!==4)bad.push('garden '+g+' draws '+shown+' ghosts');
+          const t0=Date.now();while(S.phase!=='won'){if(Date.now()-t0>30000){bad.push('garden '+g+' timeout');break}if(S.phase==='roll')L.roll();await wait(5)}
+          $('menuBtn').click();await wait(30);
+        }
+        // 2) the Play buttons move to a different garden each game; the debug hook does not
+        L.setGarden(0);S.stars={1:0,2:0,3:0};S.games=0;const seen=[];
+        $('goBtn').click();seen.push(S.garden);await wait(30);$('homeBtn').click();$('goBtn').click();seen.push(S.garden);
+        await until(()=>S.phase==='roll');S.players[S.turn].pos=28;L.placeAll(true);L.roll(2);await until(()=>S.phase==='won');
+        $('againBtn').click();seen.push(S.garden);L.startGame(['pumpkin']);seen.push(S.garden);$('homeBtn').click();
+        if(seen.join()!=='0,1,3,3')bad.push('garden order '+seen.join()+' want 0,1,3,3 (third game follows the star just won)');
+        // 3) the garden grows with stars, stays clear of the stones and stops at the cap
+        L.setGarden(0);
+        for(const [stars,want] of [[{1:0,2:0,3:0},0],[{1:2,2:1,3:0},3],[{1:9,2:9,3:9},20]]){
+          S.stars=stars;S.fast=true;L.startGame(['pumpkin','cat','owl','ghost']);
+          const us=[...document.querySelectorAll('#grown use')];if(us.length!==want)bad.push(us.length+' decorations for '+JSON.stringify(stars)+', want '+want);
+          const q=$('board').getBoundingClientRect(),stones=[...document.querySelectorAll('#board [data-n] .st')].map(e=>e.getBoundingClientRect());
+          for(const u of us){const b=u.getBoundingClientRect();
+            if(b.left<q.left-1||b.right>q.right+1||b.top<q.top-1||b.bottom>q.bottom+1){bad.push('decoration outside the board');break}
+            if(stones.some(t=>!(b.right<=t.left||b.left>=t.right||b.bottom<=t.top||b.top>=t.bottom))){bad.push('decoration on a stone');break}}
+        }
+        const winWith=async stars=>{S.stars=stars;S.fast=true;S.mode='auto';S.level=1;L.startGame(['cat']);await until(()=>S.phase==='roll');S.players[0].pos=28;L.placeAll(true);L.roll(2);await until(()=>S.phase==='won');await wait(60);
+          const o={grow:!!document.querySelector('#winStars .grow'),label:$('winStars').getAttribute('aria-label'),over:document.documentElement.scrollHeight>innerHeight+1||document.documentElement.scrollWidth>innerWidth+1};$('menuBtn').click();return o};
+        const w1=await winWith({1:1,2:0,3:0}),w2=await winWith({1:15,2:5,3:0});
+        if(!w1.grow||!/grew/.test(w1.label))bad.push('win did not show the new garden item');
+        if(w2.grow||/grew/.test(w2.label))bad.push('win showed a garden item past the cap');
+        if(w1.over)bad.push('win screen overflows with the garden item');
+        // 4) trail: counted stones stay lit during the move and clear on the next turn
+        S.stars={1:0,2:0,3:0};S.level=1;S.mode='tap';S.fast=true;L.startGame(['pumpkin','cat']);await until(()=>S.phase==='roll');
+        L.roll(6);await until(()=>S.phase==='tap');L.tapStep();await until(()=>S.phase==='tap'&&S.players[0].pos===1);L.tapStep();await until(()=>S.phase==='tap'&&S.players[0].pos===2);
+        const litNow=[...document.querySelectorAll('#board .lit')].map(g=>g.dataset.n).join();if(litNow!=='1,2')bad.push('trail lit "'+litNow+'" want 1,2');
+        const st=document.querySelector('#board [data-n="1"] .st');if(parseFloat(getComputedStyle(st).strokeWidth)<8)bad.push('lit stone has no thicker outline');
+        while(S.turn===0&&S.phase!=='won'){L.tapStep();await wait(5)}await until(()=>S.phase==='roll');
+        if(document.querySelectorAll('#board .lit').length)bad.push('trail not cleared on the next turn');
+        // 5) number sentences: two dice, and lantern/ghost jumps
+        S.level=2;S.mode='auto';S.fast=true;heard.length=0;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');S.players[0].pos=9;L.placeAll(true);
+        L.roll([3,5]);await until(()=>S.phase==='roll'&&S.players[0].pos===17);
+        const h=heard.join('|');if(!h.includes('3 + 5|1|')||!h.includes('|8|3 + 5 = 8'))bad.push('two-dice sentence missing: '+h);
+        S.level=1;heard.length=0;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');L.roll(3);await until(()=>S.phase==='roll'&&S.players[0].pos===8);
+        if(!heard.includes('3 + 5 = 8'))bad.push('lantern sentence missing: '+heard.join('|'));
+        heard.length=0;S.players[0].pos=5;L.placeAll(true);L.roll(2);await until(()=>S.phase==='roll'&&S.players[0].pos===5);
+        if(!heard.includes('7 \u2212 2 = 5'))bad.push('ghost sentence missing: '+heard.join('|'));
+        S.level=2;S.mode='self';heard.length=0;L.startGame(['pumpkin']);await until(()=>S.phase==='roll');L.roll([3,5]);await until(()=>S.phase==='self');
+        if(heard.some(x=>/3 \\+ 5/.test(x)))bad.push('Count it yourself gave the sum away');
+        L.tapSquare(8);await until(()=>S.phase==='roll');
+        // 6) characters: a voice each, a hello wiggle, a happy leap on a lantern, a shiver at a ghost, sparkles unless motion is reduced
+        for(const c of ['pumpkin','cat','owl','ghost']){if(typeof L.VOICE[c]!=='function'){bad.push('no voice for '+c);continue}try{L.VOICE[c]()}catch(e){bad.push('voice '+c+' threw '+e.message)}}
+        S.level=1;S.mode='auto';S.fast=false;L.startGame(['owl']);await wait(50);
+        if(!$('hop0').classList.contains('hi'))bad.push('no hello wiggle at turn start');
+        await until(()=>S.phase==='roll');L.roll(3);await until(()=>$('pop').textContent==='\u2191',15000);await wait(60);
+        if(!$('hop0').classList.contains('yay'))bad.push('no happy leap on the lantern');
+        const sparks=document.querySelectorAll('#board .sp circle').length;
+        if(${reduced}?sparks!==0:sparks!==8)bad.push(sparks+' sparkle dots (reduced motion: ${reduced})');
+        await wait(1100);if(document.querySelector('#board .sp'))bad.push('sparkles not removed');
+        S.fast=true;await until(()=>S.phase==='roll');S.fast=false;S.players[0].pos=6;L.placeAll(true);L.roll(1);await until(()=>$('pop').textContent==='Boo!',15000);await wait(60);
+        if(!$('hop0').classList.contains('eek'))bad.push('no shiver at the ghost');
+        S.fast=true;await until(()=>S.phase==='roll');$('homeBtn').click();
+        // tapping a character on the setup screen keeps working with voices on
+        const card=document.querySelector('#chars [data-c="owl"]');const had=S.selected.has('owl');card.click();if(S.selected.has('owl')===had)bad.push('character card did not toggle');
+        return bad})()`);
+      r.length ? fail(where + ' upgrade pack', r.join('; ')) : pass(where + ' upgrade pack', 'gardens, growing garden, trail, number sentences, voices and reactions');
+      if (s.errors.length) fail(where + ' upgrade pack', 'JS errors: ' + s.errors.join(' | '));
+    } catch (e) { fail(where + ' upgrade pack', e.message); }
+    s.close();
+  }
+
   // Privacy: record every request the browser actually makes during setup, birthday dialog, play,
   // Play again and back home. Only the game's own files (and inline data:/blob:) are allowed.
   {
