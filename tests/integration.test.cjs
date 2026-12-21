@@ -46,7 +46,7 @@ test('birthday and ordinary landings have distinct cues and identical destinatio
  const start=html.indexOf('async function landSpecial('),end=html.indexOf('function tapStep(',start);assert.ok(start>=0&&end>start);
  for(const birthday of [false,true])for(const pos of [3,7]){
   let p={pos},seen=[],sounds=[];
-  const run=new Function('LANTERNS','GHOSTS','S','sleep','bday','popNumber','say','sfx','END','placeToken','hopToken',html.slice(start,end)+'\nreturn landSpecial;')({3:5},{7:-2},{turnToken:1},async()=>{},()=>birthday,x=>seen.push(String(x)),()=>{},Object.fromEntries(['up','boo','bday'].map(k=>[k,()=>sounds.push(k)])),30,()=>{},()=>{});
+  const run=new Function('LANTERNS','GHOSTS','S','sleep','bday','popNumber','say','sfx','END','placeToken','hopToken','juice',html.slice(start,end)+'\nreturn landSpecial;')({3:5},{7:-2},{turnToken:1},async()=>{},()=>birthday,x=>seen.push(String(x)),()=>{},Object.fromEntries(['up','boo','bday'].map(k=>[k,()=>sounds.push(k)])),30,()=>{},()=>{},()=>{});
   await run(p,0,1);assert.equal(p.pos,pos===3?8:5);assert.equal(sounds[0],pos===7?'boo':birthday?'bday':'up');assert.equal(seen[0],pos===7?'Boo!':birthday?'🎂':'↑');
  }
 });
