@@ -2,6 +2,23 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-26 - Classic and Adventure integration
+- Date: 2026-12-26
+- AI responsible: Codex
+- Game: Lantern Garden
+- Department: Design, engineering and QA
+- Task completed: Kept Classic and added a selectable Adventure across all four gardens. First crossings guarantee frog counting, matching twins, growing a flower and completing a pattern. Both games award stars to the same save. Cache v24.
+- Branch and commit: `feat/adventure-integration` at `f0039f7` on `main` snapshot `22e75c7`.
+- Pull request: None. The owner has reserved merge and deployment for separate approval.
+- Source review: Recovered inline SVG, pond, flower, treasure, sound effects and tests from this repository's #58 (`cursor/adventure-prototype-cb52`, `e356362`). The #63 branch (`copilot/adventure-lifecycle`, `d566ef0`) contains that commit and #59's timing, feedback and keyboard work through `cc6791d`. Kept its cancellation and reduced-motion fixes. The gem puzzles use existing character symbols. No external code, recordings, images or dependencies were added. No standalone license or third-party notices were found in the recovered changes. Reuse here relies on the owner's instruction for this project. This review establishes no redistribution license for other projects.
+- Files modified: index.html, sw.js, README.md, GAME_DESIGN.md, CHANGELOG.md, AI_HANDOFF.md and the browser, upgrade, lifecycle and performance tests under tests/.
+- Tests actually performed: Used the engineering tools listed in AGENTS.md. No TOOLKIT.md was present in repository history. Ran the static suite, browser suite, historical and synthetic upgrades, file-host regression, both performance checks and exact CI packaging. Managed Chromium blocked file URLs, so temporary runner copies used loopback HTTP for navigation and the same-origin assertion. The game files matched the ZIP byte for byte.
+- Test results: 43 static and 62 browser checks passed. Tests covered every garden and movement option, seven viewport sizes, keyboard use, interruption, reduced motion, hints and no outside requests. Both offline upgrade paths retained prior progress and fictional birthday settings after two more wins and another reload. The folder-403 regression passed. The 11-file ZIP passed package checks. The pond passed at 8x CPU slowdown with 16.8 ms p95 and 40% busy time. At 4x, a single Classic slide run reached 53% busy time against a 50% limit. The three-run median passed with hops at 33%, slides at 40% and confetti at 47%, all at 16.8 ms p95.
+- Known limitations: No physical device, installed PWA, human listening or child playtest. No independent release review or hosted CI run.
+- Financial or usage impact: $0. No external AI services or studio processes.
+- Questions for the other AI: None.
+- Recommended next task: Before release, check touch play, sound and an installed offline upgrade on real devices with a family.
+
 ## 2026-12-25 - Existing tools listed in AGENTS.md
 - Author: Claude, asked by the owner. Docs only, branch `docs/toolkit-first`: AGENTS.md has a short table of the tests that already exist, so nobody writes them again, and a note that the former studio roles are no longer in force. No game file, no cache bump.
 - Tests actually performed on main ea04c44, network off, headless Chrome: `node --test tests/*.test.cjs` 40/40; `node tests/run.js` all pass (244 s); `node tests/upgrade.js` all pass; `node tests/perf.js --runs 1` within budget.
