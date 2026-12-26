@@ -2,6 +2,21 @@
 
 Lantern Garden is a free, single-file, offline counting board game for young children (ages 4-6) and their families. Live build: https://dalemihkelson-dev.github.io/Lantern-garden/ (GitHub Pages, `main`).
 
+## Look here first: the tools we already have
+
+Before you write a test, a checker or a helper, look whether one of these already does it. Use it when it helps with the change in hand, otherwise carry on in the simplest way that works. Check in proportion: a changed label does not need them all. They run on this computer, need no AI service and cost nothing.
+
+| You changed | Run | Takes |
+|---|---|---|
+| Anything | `node --test tests/*.test.cjs` : sound, privacy, packaging, contrast | 2 s |
+| Play, layout, buttons, movement | `node tests/run.js` : the whole game in headless Chrome at many sizes | 4 min |
+| `sw.js`, icons, files, storage | `node tests/upgrade.js` : installs an old version, updates it, plays offline | 10 s |
+| Speed | `node tests/perf.js --runs 1` : a slow phone, imitated | 1 min |
+
+Needs Node 22 and Chrome, nothing to install. `tests/README.md` says more.
+
+Assistants work here when the owner asks. The roles, work queues and session routines written further down come from the former studio setup and are no longer in force; the testing, safety and release rules still are.
+
 ## Roles
 - **ChatGPT = President.** Coordinates task ownership, plans priorities, does market research and game design, reviews, programs, and writes the daily studio report.
 - **Claude = CTO.** Architecture, lead feature and gameplay development, performance, technical QA, and reviews.

@@ -2,6 +2,11 @@
 
 Append a new entry at the top for every finished unit of work. Copy the template.
 
+## 2026-12-25 - Existing tools listed in AGENTS.md
+- Author: Claude, asked by the owner. Docs only, branch `docs/toolkit-first`: AGENTS.md has a short table of the tests that already exist, so nobody writes them again, and a note that the former studio roles are no longer in force. No game file, no cache bump.
+- Tests actually performed on main ea04c44, network off, headless Chrome: `node --test tests/*.test.cjs` 40/40; `node tests/run.js` all pass (244 s); `node tests/upgrade.js` all pass; `node tests/perf.js --runs 1` within budget.
+- Not tested: real phones. Cost: $0.
+
 ## 2026-12-18 - Upgrade pack: gardens, growing garden, trail, number sentences, character voices
 - Date: 2026-12-18. AI: Claude (CTO, Fable). Game: Lantern Garden. Department: design + engineering + QA.
 - Task: owner asked for an upgrade "in every way". Added mix-up gardens (4 layouts), a garden that grows with stars (no new storage), a lit counting trail, number sentences in the cue line, per-character synthesized voices and reactions, lantern sparkles, optional step buzz. All original, synthesized or drawn inline; no assets, no network, same three storage keys.
