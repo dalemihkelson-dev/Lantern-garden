@@ -89,8 +89,30 @@ async function main() {
   };
   const load = async () => { await send('Page.navigate', {url: BASE}); for (let i = 0; i < 50; i++) { await sleep(100); try { if (await ev('!!(window.__lg && document.readyState==="complete")')) return true; } catch (e) {} } return false; };
   const marker = () => ev(`(document.querySelector('meta[name="lg-build"]')||{}).content||''`);
-  const plays = () => ev(`(async()=>{const L=__lg,S=L.S;S.fast=true;S.mode='auto';S.selected=new Set(['pumpkin']);L.startGame();const t=Date.now();
-    while(S.phase!=='won'){if(Date.now()-t>20000)return 'timeout in '+S.phase;if(S.phase==='roll')L.roll();await new Promise(r=>setTimeout(r,5))}return 'won'})()`);
+  const plays = (adventure=false) => ev(`(async()=>{
+    const L=__lg, S=L.S;
+    S.fast=true;
+    S.mode='auto';
+    S.selected=new Set(['pumpkin']);
+    if(${adventure}){
+      document.getElementById("menuBtn").click();
+      document.getElementById("explore").click();
+      if(!L.adventure) return 'wrong mode';
+    } else {
+      L.startGame();
+    }
+    const t=Date.now();
+    while(S.phase!=='won'){
+      if(Date.now()-t>20000) return 'timeout in '+S.phase;
+      if(S.phase==='roll') L.roll();
+      if(S.phase==='frogs' && S.frogsDone) L.tapPond(S.frogAnswer);
+      if(S.phase==='treasure' && S.gemDone) document.querySelector('[data-pick="'+S.gemAnswer+'"]').click();
+      if(S.phase==='bloom') L.tapBloom();
+      await new Promise(r=>setTimeout(r,5));
+    }
+    if(${adventure} && document.querySelectorAll('#winStars .find').length!==4) return 'missing discoveries';
+    return 'won';
+  })()`);
   const caches = () => ev(`caches.keys().then(k=>k.filter(x=>x.startsWith('lantern-garden-')).sort().join(','))`);
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 
@@ -105,6 +127,16 @@ async function main() {
     await offline(true);
     const okOld = await load(), m1 = okOld ? await marker() : 'did not load';
     m1 === 'old' && (await plays()) === 'won' ? pass('old offline', 'old build loads and plays offline') : fail('old offline', 'marker ' + m1);
+    // Store fictional birthday values through the previous build's own controls.
+    await ev(`(()=>{
+      const el=id=>document.getElementById(id);
+      el("menuBtn").click();
+      el("cakeBtn").click();
+      el("nameIn").value="Firefly";
+      el("bdM").value="4";
+      el("bdD").value="12";
+      el("nameOk").click();
+    })()`);
     const saved = await ev("localStorage.getItem('lg.stars')");
     if (!saved) throw new Error('Previous build did not persist its earned star');
     await offline(false);
@@ -125,6 +157,17 @@ async function main() {
     await offline(true);
     const okNew = await load(), m3 = okNew ? await marker() : 'did not load';
     m3 === 'new' && (await plays()) === 'won' ? pass('new offline', 'new build loads and plays offline') : fail('new offline', 'marker ' + m3);
+    const result = await plays(true);
+    result === 'won' ? pass('Adventure offline', 'all four discoveries and victory') : fail('Adventure offline', result);
+    // Reload offline to check the game actually reads its shared saves back.
+    if (!await load()) throw new Error('Could not reload after both wins');
+    const state = await ev('({stars:__lg.S.stars, birthday:[__lg.S.name,__lg.S.bm,__lg.S.bd]})');
+    const expected = JSON.parse(saved);
+    expected[1] += 2;
+    if ([1,2,3].every(level=>state.stars[level]===expected[level]) &&
+        JSON.stringify(state.birthday)==='["Firefly",4,12]') {
+      pass('shared saves', 'both wins added to prior progress and birthday settings retained');
+    } else fail('shared saves', 'progress or birthday settings changed unexpectedly');
     if (errors.length) fail('errors', errors.join(' | '));
   } catch (e) { fail('upgrade test', e.message); }
 
