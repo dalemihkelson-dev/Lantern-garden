@@ -93,6 +93,7 @@ body.bday h1::after{content:" \1F382"}
 /* ===== Game screen layout: top bar / board / bottom bar ===== */
 #game{justify-content:space-between;padding:8px}
 #top,#bottom{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:96px}
+#top{position:relative;z-index:6}
 #who{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:999px;padding:6px 26px 6px 10px}
 #who svg{width:76px;height:76px}
 #who span{font-size:clamp(1.4rem,4vw,2.4rem)}
@@ -172,6 +173,40 @@ body.bday h1::after{content:" \1F382"}
 #win h2{font-size:clamp(2rem,7vw,4rem);margin:.2em;text-align:center;color:var(--amber)}
 #win .row{display:flex;gap:20px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:6}
+/* Adventure scenes */
+#pond,#bloom{position:absolute;inset:0;z-index:4;display:none;background:radial-gradient(circle at 50% 42%,#245e68,#14122e 72%)}
+#pond.on,#bloom.on{display:flex}
+#pond{flex-direction:column;align-items:center;justify-content:flex-end;padding:100px 12px 14px;gap:12px;overflow:hidden}
+#pondTitle,#pondCue{margin:0;color:#fff;text-align:center}
+#pondTitle{font-size:clamp(1rem,3vmin,1.5rem)}
+#pondCue{font-size:clamp(.875rem,2.5vmin,1.25rem);font-weight:700}
+#pondFrogs{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#pondScene{flex:1 1 auto;width:min(100%,520px);min-height:0}
+#pondScene .frog{opacity:0}
+#pondScene .frog.show{opacity:1}
+#pondScene .halo{opacity:0}
+#pondScene .frog.glow .halo{opacity:1}
+#pondChoices{display:none;grid-template-columns:repeat(3,minmax(72px,1fr));gap:12px;width:min(100%,360px)}
+#pondChoices.on{display:grid}
+#pondChoices button{min-width:72px;min-height:72px;background:#fff;border-radius:20px;padding:8px;box-shadow:0 5px 0 #b9b0e8}
+#pondChoices button:active{transform:translateY(3px)}
+#pondChoices button.hint{outline:6px solid var(--amber);outline-offset:2px}
+#pondChoices button.nope{animation:wob .4s ease-in-out}
+#pondChoices .face{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%}
+#pondChoices .face i{border-radius:50%;width:68%;height:68%;align-self:center;justify-self:center;display:block}
+#pondChoices .face i.d{background:#3a2f75}
+#bloom{align-items:center;justify-content:center;background:rgba(16,18,48,.55)}
+#bloomBtn{width:160px;height:160px;border-radius:50%;background:#3a2f75;border:6px solid #ff9ecb;padding:0}
+#bloomBtn .petals{opacity:0}
+#bloomBtn.open .petals{opacity:1}
+@media (prefers-reduced-motion:no-preference){#bloomBtn.open .petals{transition:opacity .35s ease-out}}
+@media (max-height:450px){
+  #pond{padding:85px 8px 8px;gap:6px}
+  #pondChoices{gap:8px}
+  #pondChoices button{min-width:48px;min-height:48px;border-radius:16px;padding:6px}
+  #bloomBtn{width:120px;height:120px}
+  #bloomBtn svg{width:108px;height:108px}
+}
 /* Short phones: keep the Play button on screen without scrolling */
 @media (max-height:780px){.char-card{width:min(31vw,120px);border-width:5px;border-radius:22px}#chars{margin:6px;gap:min(3vw,14px)}
   .cnt{height:68px}.mode{height:80px}.lvl{min-height:92px}h1{margin:.1em}#cakeBtn{bottom:12px}}
@@ -211,6 +246,58 @@ body.bday h1::after{content:" \1F382"}
   .round-btn{width:52px;height:52px;font-size:1.5rem;flex:none}#roster{gap:4px;flex:none}
   #roster .pip{width:34px;height:34px;border-width:3px}#roster svg{width:24px;height:24px}}
 #audioOpen{position:absolute;bottom:22px;left:max(12px,calc(50% - 190px));width:64px;height:64px;border-radius:50%;font-size:2rem;background:var(--panel);color:white;border:3px solid var(--pink);padding:0}#audioSettings{font-size:1rem;width:min(88vw,360px);max-height:90vh;overflow:auto;background:var(--panel);color:white;border:2px solid var(--pink);border-radius:20px;padding:16px}#audioSettings::backdrop{background:rgba(20,14,50,.88)}#audioSettings label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}#audioSettings input{width:110px;max-width:40vw;min-height:48px}#audioClose{min-height:48px;min-width:80px;margin-top:8px}@media(max-height:500px){#audioOpen{bottom:5px;left:7px;width:48px;height:48px;font-size:1.4rem}}
+#journeys{grid-column:1/-1;display:flex;gap:8px;margin:8px 0}
+#journeys .big-btn{display:flex;align-items:center;justify-content:center;gap:3px;font-size:clamp(1rem,4vw,1.3rem);padding:0 10px;margin:0;min-width:0;min-height:62px}
+#explore{background:#ffdc82;color:#372343;box-shadow:0 5px #aa6234}
+#explore svg{width:32px;height:36px}
+@media(max-height:500px){#journeys{margin:0}#journeys .big-btn{min-height:50px}}
+#journeys{align-items:center;gap:clamp(4px,1.5vw,12px)}
+#journeys .big-btn{font-family:inherit;font-weight:800;padding:0 clamp(6px,2vw,22px)}
+#journeys #audioOpen,#journeys #cakeBtn{position:static;width:48px;height:48px;font-size:1.45rem;flex:none}
+@media(min-width:500px) and (min-height:501px){#journeys #audioOpen,#journeys #cakeBtn{width:64px;height:64px}}
+@media(max-width:350px){#explore svg{width:22px}#journeys .big-btn{font-size:.9rem}}
+@media(max-height:450px){
+  #pond.on{display:grid;grid-template-columns:1fr 44%;grid-template-rows:auto auto 1fr;align-items:center}
+  #pondTitle,#pondCue{grid-column:1/-1}
+  #pondScene{height:100%;width:100%;max-height:calc(100vh - 135px)}
+  #pondChoices{grid-column:2}
+  #pondChoices button{height:clamp(52px,18vh,72px)}
+}
+#pondScene{overflow:visible}
+#game [inert]{opacity:0}
+#game:has([inert])::after{display:none}
+#game.solo #who,#game.solo .pip,#game.solo .hi{animation:none}
+#game.on #die,#game.on #pop{will-change:transform}
+#game.on #boardWrap{isolation:isolate}
+#pondScene{contain:layout paint}
+#pondChoices .face{max-width:56px;margin:auto}
+@media(max-height:450px){#pondChoices .face{max-width:42px}}
+#bloom{flex-direction:column;gap:10px;background:radial-gradient(circle,#305767,#15122f 80%)}
+#bloom p{font-size:1.25rem;font-weight:bold;margin:0}
+#winStars:has(.find){font-size:clamp(21px,7vw,38px);white-space:nowrap}
+#winStars .find{margin-left:.08em}
+@media(max-height:500px){
+  #win svg.big{width:27vh;height:27vh}
+  #win h2{font-size:1.6rem}
+  #winStars,#winStars:has(.find){font-size:1.6rem}
+  #win .big-btn{min-height:54px}
+}
+#treasure{display:none;position:absolute;inset:0;z-index:4;padding:100px 8px 12px;background:radial-gradient(ellipse at center,#584294,#191638 80%);text-align:center}
+#treasure.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,5vh,44px)}
+#treasure h2,#gemCue{margin:0}
+#gemCue{font-weight:700;color:#ffe699}
+#clue,#picks{display:flex;align-items:center;justify-content:center;gap:min(2vw,12px)}
+#clue svg,#clue span{width:min(16vw,15vh,94px);aspect-ratio:1}
+#clue.single svg{width:min(35vw,20vh,150px)}
+#clue span{display:grid;place-items:center;border-radius:50%;border:3px dashed var(--amber);color:var(--amber);font-size:2rem}
+#picks button{background:#372970;border:4px solid #8e81ca;border-radius:24px;padding:5px;width:min(28vw,24vh,120px);aspect-ratio:1}
+#picks svg{display:block;width:100%}
+#picks .hint{border-color:var(--amber);box-shadow:0 0 16px #ffdc82}
+#picks .miss{opacity:.55}
+@media(max-height:500px){
+  #treasure.on{padding:82px 6px 6px;gap:6px}
+  #treasure h2{font-size:1.15rem}
+}
 </style>
 </head>
 <body>
@@ -291,6 +378,27 @@ body.bday h1::after{content:" \1F382"}
     <circle cx="20" cy="20" r="19" fill="url(#lg-lantern-halo)"/><ellipse cx="14" cy="15" rx="6" ry="3.5" fill="#dff6ff" opacity=".8" transform="rotate(-25 14 15)"/><ellipse cx="26" cy="15" rx="6" ry="3.5" fill="#dff6ff" opacity=".8" transform="rotate(25 26 15)"/>
     <ellipse cx="20" cy="21" rx="4.5" ry="6.5" fill="#fff3a0"/><circle cx="20" cy="13.5" r="3" fill="#6a5a3a"/>
   </symbol>
+  <symbol id="sq-frog" viewBox="0 0 100 100">
+    <ellipse cx="28" cy="72" rx="14" ry="8" fill="#3e9a4a"/><ellipse cx="72" cy="72" rx="14" ry="8" fill="#3e9a4a"/>
+    <ellipse cx="50" cy="58" rx="32" ry="24" fill="#67c35a"/><ellipse cx="50" cy="64" rx="18" ry="14" fill="#e7f8c8"/>
+    <ellipse cx="34" cy="38" rx="14" ry="16" fill="#67c35a"/><ellipse cx="66" cy="38" rx="14" ry="16" fill="#67c35a"/>
+    <circle cx="34" cy="36" r="7" fill="#fff"/><circle cx="66" cy="36" r="7" fill="#fff"/>
+    <circle cx="35" cy="37" r="3.5" fill="#243028"/><circle cx="67" cy="37" r="3.5" fill="#243028"/>
+    <circle cx="36.2" cy="35.6" r="1.3" fill="#fff"/><circle cx="68.2" cy="35.6" r="1.3" fill="#fff"/>
+    <path d="M42 66q8 8 16 0" stroke="#2d5a32" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="sq-gem" viewBox="0 0 100 100">
+    <polygon points="50,12 82,40 50,90 18,40" fill="#7ee0ff"/>
+    <polygon points="50,12 66,40 50,52 34,40" fill="#d9fbff"/>
+    <polygon points="18,40 34,40 50,52 50,90" fill="#3ec6e0"/>
+    <polygon points="82,40 66,40 50,52 50,90" fill="#5ad4ee"/>
+  </symbol>
+  <symbol id="sq-bud" viewBox="0 0 100 100">
+    <path d="M50 92V48" stroke="#3e9a4a" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="34" cy="70" rx="12" ry="7" fill="#3e9a4a" transform="rotate(-30 34 70)"/>
+    <ellipse cx="50" cy="36" rx="16" ry="22" fill="#ff9ecb"/>
+    <ellipse cx="50" cy="32" rx="8" ry="12" fill="#ffd36e"/>
+  </symbol>
   <symbol id="lantern" viewBox="0 0 100 100">
     <circle class="lg-halo" cx="50" cy="52" r="46" fill="url(#lg-lantern-halo)"/>
     <path d="M50 8v12" stroke="#cbb8ff" stroke-width="5" stroke-linecap="round"/>
@@ -306,14 +414,17 @@ body.bday h1::after{content:" \1F382"}
 <!-- ===== Setup screen ===== -->
 <div id="setup" class="screen on">
   <h1>Lantern Garden</h1>
-  <button id="audioOpen" aria-label="Sound settings" aria-haspopup="dialog">&#9835;</button>
-  <button id="cakeBtn" aria-label="Birthday name">&#127874;</button>
   <div id="levels" role="group" aria-label="Level"></div>
   <div id="count" role="group" aria-label="How many players"></div>
   <div id="chars"></div>
   <div id="modes"></div>
 
-  <button id="goBtn" class="big-btn" aria-label="Play">&#9654;</button>
+  <div id="journeys" role="group" aria-label="Play and settings">
+    <button id="audioOpen" aria-label="Sound settings" aria-haspopup="dialog">&#9835;</button>
+    <button id="goBtn" class="big-btn" aria-label="Play Classic Mode">Classic</button>
+    <button id="explore" class="big-btn" aria-label="Play Adventure Mode"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-frog"/></svg>Adventure</button>
+    <button id="cakeBtn" aria-label="Birthday name">&#127874;</button>
+  </div>
 </div>
 
 <!-- ===== Game screen ===== -->
@@ -330,6 +441,14 @@ body.bday h1::after{content:" \1F382"}
     <div id="tally"></div>
     <button id="stepBtn" class="big-btn" aria-label="Step">&#128099;</button>
   </div>
+  <div id="pond" role="region" aria-labelledby="pondTitle" aria-hidden="true"><h2 id="pondTitle" tabindex="-1">Frog pond</h2><p id="pondCue" role="status" aria-atomic="true"></p><svg id="pondScene" viewBox="0 0 360 280" aria-hidden="true"></svg><ul id="pondFrogs" role="list" aria-label="Frogs in the pond"></ul><div id="pondChoices" role="group" aria-label="How many frogs"></div></div>
+  <section id="treasure" aria-labelledby="gemTitle">
+    <h2 id="gemTitle" tabindex="-1"></h2>
+    <div id="clue" role="img"></div>
+    <p id="gemCue" role="status"></p>
+    <div id="picks"></div>
+  </section>
+  <div id="bloom" aria-hidden="true"><p>Tap to grow a flower!</p><button id="bloomBtn" type="button" aria-label="Grow a flower"><svg viewBox="0 0 100 100" width="140" height="140" aria-hidden="true"><g class="petals"><ellipse cx="50" cy="16" rx="11" ry="16" fill="#ff9ecb"/><ellipse cx="50" cy="84" rx="11" ry="16" fill="#ffb7d5"/><ellipse cx="16" cy="50" rx="16" ry="11" fill="#ff9ecb"/><ellipse cx="84" cy="50" rx="16" ry="11" fill="#ffb7d5"/><ellipse cx="28" cy="28" rx="12" ry="16" transform="rotate(-40 28 28)" fill="#ffc2e0"/></g><circle cx="50" cy="50" r="16" fill="#ffd36e"/><circle cx="50" cy="50" r="6" fill="#fff6cf"/></svg></button></div>
 </div>
 
 <!-- ===== Win screen ===== -->
@@ -378,6 +497,29 @@ function setGarden(g){
   S.garden = ((g % GARDENS.length) + GARDENS.length) % GARDENS.length;
   [LANTERNS, GHOSTS].forEach((o,k)=>{ for(const key in o) delete o[key]; Object.assign(o, GARDENS[S.garden][k]); });
 }
+let ADVENTURE = (()=>{ try{ return new URLSearchParams(location.search).get("play")==="adventure"; }catch(e){ return false; } })();
+const MYSTERY = {6:"pond", 12:"treasure", 16:"scenery", 24:"treasure"};
+function discoveryIcon(kind){
+  return {pond:"frog", treasure:"gem", scenery:"bud"}[kind];
+}
+function readAdventureSeed(){
+  try{ const n = parseInt(new URLSearchParams(location.search).get("seed"), 10); if(Number.isFinite(n)) return n >>> 0; }catch(e){}
+  return 1;
+}
+function mix32(seed, square, visit){
+  let x = (seed >>> 0) ^ Math.imul(square | 0, 0x9e3779b1) ^ Math.imul(((visit | 0) + 1) >>> 0, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+function mysteryKind(seed, square, visit){
+  const spot = MYSTERY[square];
+  if(!spot) return null;
+  if(spot==="treasure") return "treasure";
+  if(spot==="scenery") return "scenery";
+  return (mix32(seed, square, visit) % 3 === 0) ? "frogs" : "peek";
+}
+function frogCount(seed, square, visit){ return 3 + (mix32(seed ^ 0x51ed, square, visit) % 3); }
 const MODES = [
   {id:"tap",  icon:"\u{1F446}", label:"Tap each step"},
   {id:"auto", icon:"▶️", label:"Auto count"},
@@ -385,7 +527,9 @@ const MODES = [
 ];
 const S = {selected:new Set(["pumpkin","cat"]), mode:"tap", muted:false,
            players:[], turn:0, phase:"setup", value:0, wrong:0, fast:false,
-           level:1, dice:[1], stars:{1:0,2:0,3:0}, name:"", bdayOverride:null, garden:0, games:0};
+           level:1, dice:[1], stars:{1:0,2:0,3:0}, name:"", bdayOverride:null, garden:0, games:0,
+           adventureSeed:readAdventureSeed(), mysteryVisits:{}, mysteryChecks:0, lastSurprise:"",
+           pondForceHidden:false, frogAnswer:0, frogMisses:0, frogWon:false};
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, S.fast ? 0 : ms));
 const charOf = id => CHARS.find(c => c.id === id);
@@ -450,7 +594,9 @@ const sfx = {
   boo:   () => [0,-3,-6,-9].forEach((s,k)=>tone(330*Math.pow(2,s/12),.18,"square",.07,k*.09)),
   bday:  () => [0,0,2,0,5,4].forEach((s,k)=>tone(392*Math.pow(2,s/12),.3,"triangle",.14,k*.28)),
   oops:  () => { tone(300,.25,"sine",.12); tone(260,.3,"sine",.12,.15); },
-  win:   () => [0,4,7,12,16,19,24].forEach((s,k)=>tone(262*Math.pow(2,s/12),.45,"triangle",.18,k*.14))
+  win:   () => [0,4,7,12,16,19,24].forEach((s,k)=>tone(262*Math.pow(2,s/12),.45,"triangle",.18,k*.14)),
+  gem:   () => [0,4,7].forEach((s,k)=>tone(523*Math.pow(2,s/12),.22,"sine",.1,k*.08)),
+  plop:  () => tone(494,.14,"sine",.14)
 };
 /* Character voices: every friend has a little sound of its own (synthesized here, no samples). */
 const VOICE = {
@@ -529,8 +675,9 @@ function buildBoard(){
   h += `<defs><linearGradient id="stone-normal" x2="0%" y2="100%"><stop stop-color="#514579"/><stop offset="1" stop-color="#30264f"/></linearGradient><linearGradient id="stone-lantern" x2="0%" y2="100%"><stop stop-color="#76551e"/><stop offset="1" stop-color="#594013"/></linearGradient><linearGradient id="stone-ghost" x2="0%" y2="100%"><stop stop-color="#7053ac"/><stop offset="1" stop-color="#48317e"/></linearGradient><linearGradient id="stone-finish" x2="0%" y2="100%"><stop stop-color="#ffe6a1"/><stop offset="1" stop-color="#e8b64c"/></linearGradient></defs>`;
   for(let n=1; n<=END; n++){
     const {x,y} = PT[n], lan = LANTERNS[n], gho = GHOSTS[n], fin = n===END;
+    const myst = ADVENTURE && MYSTERY[n] ? (MYSTERY[n]==="pond" ? ", pond" : MYSTERY[n]==="treasure" ? ", shiny stone" : ", flower") : "";
     const fill = fin ? "url(#stone-finish)" : lan ? "url(#stone-lantern)" : gho ? "url(#stone-ghost)" : "url(#stone-normal)";
-    h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}" tabindex="-1">
+    h += `<g data-n="${n}" role="button" aria-label="Square ${n}${fin?", finish":lan?`, lantern, up ${lan}`:gho?`, ghost, back ${-gho}`:""}${myst}" tabindex="-1">
       <circle cx="${x}" cy="${y+4}" r="${fin?46:36}" fill="#17132f" opacity=".55" pointer-events="none"/>
       <circle cx="${x}" cy="${y}" class="st" r="${fin?46:36}" fill="${fill}" stroke="${fin?"#fff":"#5fe0cf"}" stroke-width="5"/>
       <path d="M${x-23} ${y-20}Q${x} ${y-40} ${x+23} ${y-20}" fill="none" stroke="#fff" opacity=".18" stroke-width="2" stroke-linecap="round" pointer-events="none"/>
@@ -542,6 +689,10 @@ function buildBoard(){
     // Finish art: above 30 in portrait; beside it in landscape, where square 19 sits right above.
     if(fin){ const fx = PORTRAIT ? x : x+62, fy = PORTRAIT ? y-70 : y-26;
       h += bday() ? `<use href="#cake" x="${fx-36}" y="${fy-40}" width="72" height="72"/>` : `<use href="#lantern" x="${fx-30}" y="${fy-30}" width="60" height="60"/>`; }
+    if(ADVENTURE && MYSTERY[n]){
+      const symbol = discoveryIcon(MYSTERY[n]);
+      h += `<use href="#sq-${symbol}" x="${x-22}" y="${y-68}" width="44" height="44" data-mystery="${MYSTERY[n]}"/>`;
+    }
     h += `<circle class="ring" cx="${x}" cy="${y}" r="${fin?54:44}" fill="none" stroke="#ffd36e" stroke-width="6" opacity="0"/></g>`;
   }
   svg.innerHTML = h;
@@ -651,7 +802,7 @@ async function roll(forced){
   await sleep(500); if(S.turnToken !== tk) return; await moveCurrent(tk);
 }
 async function moveCurrent(tk){
-  const p = cur(), i = S.turn, target = Math.min(END, p.pos + S.value);
+  const p = cur(), i = S.turn, from = p.pos, target = Math.min(END, p.pos + S.value);
   if(S.mode === "self"){
     S.phase = "self"; squaresTabbable(true); say(S.level===3 ? "Read the number. Tap the square!" : S.level===2 ? "Count all the dots. Tap the square!" : "Count the dots. Tap the square!");
     await new Promise(res => { S.selfDone = res; });  // resolved by tapSquare() on the right square
@@ -670,12 +821,21 @@ async function moveCurrent(tk){
   if(S.level===2 && S.dice.length===2){ say(`${S.dice[0]} + ${S.dice[1]} = ${S.value}`); await sleep(700); if(S.turnToken !== tk) return; }
   await landSpecial(p, i, tk); if(S.turnToken !== tk) return;
   clearPop();
+  // First passage unlocks each scene for the group, even on a long roll.
+  if(ADVENTURE){
+    for(const key of Object.keys(MYSTERY)){
+      if(+key <= from || +key > Math.max(target,p.pos) || (S.mysteryVisits[key] && +key!==target)) continue;
+      await landMystery(+key,tk);
+      if(S.turnToken !== tk) return;
+    }
+  }
   if(p.pos >= END) return win(p);
   await sleep(S.players.length > 1 ? 900 : 400); if(S.turnToken !== tk) return;
   S.turn = (S.turn+1) % S.players.length; startTurn();
 }
 async function landSpecial(p, i, tk){
-  const up = LANTERNS[p.pos], down = GHOSTS[p.pos]; if(!up && !down) return;
+  const up = LANTERNS[p.pos], down = GHOSTS[p.pos];
+  if(!up && !down) return;
   await sleep(300); if(S.turnToken !== tk) return;
   /* Birthday mode celebrates on lanterns (going up, where the balloons are); ghosts always mean "Boo!, slide back". */
   if(up && bday()){ popNumber("\u{1F382}"); say("Happy birthday!"); sfx.bday(); }
@@ -706,6 +866,287 @@ function tapSquare(n){
   if(S.wrong >= 2) ring(target, true);   // gentle hint after two tries
 }
 
+/* ===== Adventure scenes and counting ===== */
+const REDUCE = () => pondMotion.matches;
+let pondRAF = 0, pondOn = false, sparkPeak = 0;
+const sparks = [];
+const pondWaits = new Map();
+const recountTimers = new Set();
+let pondWaitId = 0, lastBob = 0;
+function pondHidden(){ return document.hidden || !!S.pondForceHidden; }
+function pondFrame(t){
+  pondRAF = 0;
+  if(!pondOn || pondHidden() || REDUCE()) return;   // hidden tab (or a test pause): do not advance, do not reschedule
+
+  // These tiny movements need only a few repaints per second on a phone.
+  if(t - lastBob >= 150){
+    lastBob = t;
+    document.querySelectorAll("#pondScene .frog.show").forEach((g,i)=>{
+      if(!sparks.length && i!==S.frogAnswer-1) return;
+      const pose = `translate(0 ${Math.round(Math.sin(t/420 + i)*3)})`;
+      if(g.getAttribute("transform")!==pose) g.setAttribute("transform",pose);
+    });
+    for(let i=sparks.length-1; i>=0; i--){
+      const s = sparks[i];
+      const age = (t-s.start)/600;
+      if(age>=1){ s.el.remove(); sparks.splice(i,1); continue; }
+      s.el.setAttribute("cy", s.y-25*age);
+      s.el.setAttribute("opacity", 1-age);
+    }
+  }
+  pondRAF = requestAnimationFrame(pondFrame);   // one loop, only while the pond is open
+}
+function onPondVisibility(){
+  if(!pondOn) return;
+  if(pondHidden() || REDUCE()){ if(pondRAF){ cancelAnimationFrame(pondRAF); pondRAF = 0; } }
+  else if(!pondRAF) pondRAF = requestAnimationFrame(pondFrame);
+}
+function startPondLoop(){ pondOn = true; onPondVisibility(); }
+const pondMotion = matchMedia("(prefers-reduced-motion: reduce)");
+pondMotion.addEventListener("change",()=>{
+  onPondVisibility();
+  if(!pondOn || !REDUCE()) return;
+  document.querySelectorAll("#pondScene .frog").forEach(g=>g.setAttribute("transform","translate(0 0)"));
+  sparks.forEach(s=>{ try{ s.el.remove(); }catch(e){} });
+  sparks.length = 0;
+});
+function stopAdventure(){
+  $("treasure").classList.remove("on");
+  pondOn = false;
+  if(pondRAF){ cancelAnimationFrame(pondRAF); pondRAF = 0; }
+  pondWaits.forEach(w=>{
+    w.done = true;
+    document.removeEventListener("visibilitychange",w.finish);
+    clearInterval(w.poll);
+    w.resolve(false);
+  });
+  pondWaits.clear();
+  recountTimers.forEach(timer=>clearTimeout(timer));
+  recountTimers.clear();
+  sparks.forEach(s=>{ try{ s.el.remove(); }catch(e){} }); sparks.length = 0;
+  const pond = $("pond"), bloom = $("bloom"), choices = $("pondChoices"), btn = $("bloomBtn");
+  if(pond){ pond.classList.remove("on"); pond.setAttribute("aria-hidden","true"); }
+  $("boardWrap").inert = $("bottom").inert = false;
+  $("pondFrogs").replaceChildren();
+  setPondCue("");
+  if(choices) choices.classList.remove("on");
+  if(bloom){ bloom.classList.remove("on"); bloom.setAttribute("aria-hidden","true"); }
+  if(btn) btn.classList.remove("open");
+}
+addEventListener("visibilitychange", onPondVisibility);
+async function waitVisible(ms, tk=S.turnToken){
+  let left = S.fast ? 0 : ms;
+  while(left > 0){
+    if(S.turnToken !== tk) return false;
+    if(pondHidden()){
+      const visible = await new Promise(resolve=>{
+        const id = ++pondWaitId;
+        let entry;
+        const finish = () => {
+          if(entry.done || pondHidden()) return;
+          entry.done = true;
+          document.removeEventListener("visibilitychange",finish);
+          clearInterval(entry.poll);
+          pondWaits.delete(id);
+          resolve(S.turnToken === tk);
+        };
+        entry = {done:false,finish,poll:null,resolve};
+        pondWaits.set(id,entry);
+        document.addEventListener("visibilitychange",finish);
+        entry.poll = setInterval(finish,40);
+      });
+      if(!visible) return false;
+      continue;
+    }
+    const slice = Math.min(40, left);
+    await new Promise(r => setTimeout(r, slice));
+    if(S.turnToken !== tk) return false;
+    left -= slice;
+  }
+  return S.turnToken === tk;
+}
+function dotFace(n){
+  return `<span class="face" aria-hidden="true">${Array.from({length:9},(_,k)=>`<i class="${FACES[n].includes(k)?"d":""}"></i>`).join("")}</span>`;
+}
+function buildPond(count){
+  const pads = [[64,165],[141,211],[228,175],[296,205],[158,118]].slice(0, count);
+  let h = `<defs>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#54cbc0"/><stop offset="1" stop-color="#176083"/></linearGradient>
+    <g id="reeds" stroke="#8bcc88" stroke-width="4" stroke-linecap="round">
+      <path d="M0 0Q-2-22-13-37M5 0L11-54M10 0Q15-26 25-30" fill="none"/>
+      <path d="M11-49l2-15" stroke="#ffc467" stroke-width="8"/>
+    </g></defs>
+    <use href="#reeds" transform="translate(56 131)"/><use href="#reeds" transform="translate(305 140) scale(-1 1)"/>
+    <ellipse cx="180" cy="183" rx="175" ry="85" fill="#10394c"/>
+    <ellipse cx="180" cy="175" rx="174" ry="83" fill="url(#water)" stroke="#68d9c2" stroke-width="3"/>
+    <path d="M26 190h34m22 31h17m82 10h45m47-87h33m-88-23h21" stroke="#8af3ed" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#ffe4a1"><circle cx="88" cy="40" r="3"/><circle cx="270" cy="58" r="3"/><circle cx="227" cy="28" r="2"/><circle cx="43" cy="53" r="2"/></g>`;
+  for(let i=0;i<pads.length;i++){
+    const [x,y] = pads[i];
+    h += `<g class="frog" id="frog${i}" transform="translate(0 0)"><ellipse cx="${x}" cy="${y}" rx="32" ry="13" fill="#207353" stroke="#84de81" stroke-width="2"/>`;
+    h += `<circle class="halo" cx="${x}" cy="${y-22}" r="24" fill="none" stroke="#ffd36e" stroke-width="4"/>`;
+    h += `<use href="#sq-frog" x="${x-33}" y="${y-60}" width="66" height="66"/></g>`;
+  }
+  $("pondScene").innerHTML = h;
+  $("pondFrogs").replaceChildren();
+  $("pondChoices").classList.remove("on");
+  $("pondChoices").innerHTML = [1,2,3,4,5,6].map(n=>`<button type="button" data-c="${n}" aria-label="${n}">${dotFace(n)}</button>`).join("");
+}
+function burstSparks(){
+  if(sparks.length >= 8) return;
+  const svg = $("pondScene"), cols = ["#ffd36e","#5fe0cf","#ff9ecb","#b7a2ff"];
+  const spots = [[60,120],[110,90],[160,140],[210,80],[250,130],[300,100],[140,160],[200,150]];
+  for(let i=sparks.length; i<8; i++){
+    const c = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("cx", spots[i][0]); c.setAttribute("cy", spots[i][1]); c.setAttribute("r","4"); c.setAttribute("fill", cols[i%4]);
+    svg.appendChild(c); sparks.push({el:c, y:spots[i][1], start:performance.now()});
+  }
+  if(sparks.length > sparkPeak) sparkPeak = sparks.length;
+}
+function recountFrogs(tk=S.turnToken){
+  const frogs = [...document.querySelectorAll("#pondScene .frog.show")];
+  frogs.forEach(f => f.classList.remove("glow"));
+  if(REDUCE() || S.fast){ frogs.forEach(f => f.classList.add("glow")); return; }
+  recountTimers.forEach(timer=>clearTimeout(timer));
+  recountTimers.clear();
+  frogs.forEach((f,i) => {
+    const timer = setTimeout(()=>{
+      recountTimers.delete(timer);
+      if(S.turnToken === tk && S.phase==="frogs" && pondOn && !pondHidden()) f.classList.add("glow");
+    }, i*280);
+    recountTimers.add(timer);
+  });
+}
+function tapPond(n){
+  if(S.phase!=="frogs" || !S.frogsDone || !$("pondChoices").classList.contains("on")) return;
+  if(n===S.frogAnswer){
+    S.frogWon = true; sfx.up(); setPondCue("Yes! Great counting!");
+    if(!REDUCE()) burstSparks();
+    const done = S.frogsDone; S.frogsDone = null; done();
+    return;
+  }
+  S.frogMisses++; sfx.oops(); setPondCue("Almost! Count the frogs again.");
+  const btn = $("pondChoices").querySelector(`[data-c="${n}"]`);
+  if(btn){ btn.classList.remove("nope"); void btn.offsetWidth; btn.classList.add("nope"); }
+  if(S.frogMisses >= 2){ const right = $("pondChoices").querySelector(`[data-c="${S.frogAnswer}"]`); if(right) right.classList.add("hint"); }
+  recountFrogs(S.turnToken);
+}
+function setPondCue(text){ $("pondCue").textContent = text; }
+async function playFrogs(tk, count){
+  S.phase = "frogs"; S.frogAnswer = count; S.frogMisses = 0; S.frogWon = false;
+  buildPond(count);
+  $("boardWrap").inert = $("bottom").inert = true;
+  $("voiceCue").textContent = "";
+  $("pond").classList.add("on"); $("pond").removeAttribute("aria-hidden");
+  setPondCue("Watch for frogs!");
+  $("pondTitle").focus({preventScroll:true});
+  startPondLoop();
+  for(let i=0; i<count; i++){
+    if(S.turnToken !== tk) return;
+    const g = $("frog"+i); if(g) g.classList.add("show");
+    const item = document.createElement("li"); item.textContent = "Frog";
+    $("pondFrogs").appendChild(item);
+    sfx.count(i);
+    if(i + 1 < count && !await waitVisible(700,tk)) return;
+  }
+  if(S.turnToken !== tk) return;
+  setPondCue("Count the frogs. Pick the matching dots!");
+  $("pondChoices").classList.add("on");
+  await new Promise(res => { S.frogsDone = res; });
+  if(S.turnToken !== tk) return;
+  if(!await waitVisible(REDUCE() ? 180 : 700,tk)) return;
+  if(S.turnToken !== tk) return;
+  const returnToDie = $("pond").contains(document.activeElement);
+  stopAdventure();
+  if(returnToDie) $("die").focus({preventScroll:true});
+  S.phase = "moving";
+}
+function tapBloom(){
+  if(S.phase!=="bloom" || !S.bloomDone) return;
+  $("bloomBtn").classList.add("open"); sfx.gem(); say("Bloom!");
+  const done = S.bloomDone; S.bloomDone = null; done();
+}
+async function playBloom(tk){
+  S.phase = "bloom";
+  $("boardWrap").inert = $("bottom").inert = true;
+  $("bloomBtn").classList.remove("open");
+  $("bloom").classList.add("on"); $("bloom").removeAttribute("aria-hidden");
+  say("A flower!");
+  try{ $("bloomBtn").focus({preventScroll:true}); }catch(e){}
+  await new Promise(res => { S.bloomDone = res; });
+  if(S.turnToken !== tk) return;
+  if(!await waitVisible(REDUCE() ? 200 : 800,tk)) return;
+  if(S.turnToken !== tk) return;
+  stopAdventure();
+  $("die").focus({preventScroll:true});
+  S.phase = "moving";
+}
+// The first gem asks for a picture match. The second completes an alternating row.
+async function playTreasure(square,tk){
+  const pattern = square >= 24;
+  const pick = mix32(S.adventureSeed,square,1);
+  const choices = [0,1,2].map(i=>CHARS[(pick+i)%CHARS.length]);
+  const answer = (pick>>>8)%3;
+  const friend = choices[answer], other = choices[(answer+1)%3];
+  const row = pattern ? [friend,other,friend,other] : [friend];
+  S.phase = "treasure"; S.gemAnswer = friend.id; S.gemMisses = 0;
+  $("boardWrap").inert = $("bottom").inert = true;
+  $("gemTitle").textContent = pattern ? "Who comes next?" : "Find my twin!";
+  $("gemCue").textContent = pattern ? "Finish the pattern" : "Tap the same friend";
+  $("clue").classList.toggle("single",!pattern);
+  $("clue").setAttribute("aria-label",row.map(c=>c.name).join(", "));
+  $("clue").innerHTML = row.map(c=>icon(c.id)).join("") + (pattern ? "<span>?</span>" : "");
+  $("picks").innerHTML = choices.map(c=>`<button data-pick="${c.id}" aria-label="${c.name}">${icon(c.id)}</button>`).join("");
+  $("treasure").classList.add("on");
+  $("gemTitle").focus({preventScroll:true});
+  await new Promise(resolve=>{ S.gemDone = resolve; });
+  if(S.turnToken !== tk || !await waitVisible(600,tk)) return;
+  stopAdventure();
+  S.phase = "moving";
+  $("die").focus({preventScroll:true});
+  await showTreasure(tk);
+}
+$("picks").onclick = e=>{
+  const button = e.target.closest("[data-pick]");
+  if(!button || !S.gemDone || S.phase!=="treasure") return;
+  const correct = $("picks").querySelector(`[data-pick="${S.gemAnswer}"]`);
+  if(button!==correct){
+    button.classList.add("miss");
+    $("gemCue").textContent = "Look again!";
+    sfx.oops();
+    if(++S.gemMisses >= 2) correct.classList.add("hint");
+    return;
+  }
+  correct.classList.add("hint");
+  const gap = $("clue").querySelector("span");
+  if(gap) gap.outerHTML = icon(S.gemAnswer);
+  $("gemCue").textContent = "You found a gem!";
+  sfx.plop();
+  const done = S.gemDone; S.gemDone = null; done();
+};
+async function showTreasure(tk){
+  popNumber("✦",true);
+  $("pop").innerHTML = '<svg width="94" height="94" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-gem"/></svg>';
+  say("A shiny stone!"); sfx.gem();
+  await sleep(900); if(S.turnToken !== tk) return; clearPop();
+}
+async function showPeek(tk){
+  popNumber("\u{1F438}"); say("Ribbit!"); sfx.plop();
+  await sleep(900); if(S.turnToken !== tk) return; clearPop();
+}
+async function landMystery(square, tk){
+  const visit = (S.mysteryVisits[square] || 0) + 1;
+  const kind = MYSTERY[square]==="pond" && visit===1 && !new URLSearchParams(location.search).has("seed") ? "frogs" : mysteryKind(S.adventureSeed, square, visit);
+  if(!kind) return;
+  S.mysteryChecks++; S.mysteryVisits[square] = visit; S.lastSurprise = kind;
+  if(kind==="frogs") return playFrogs(tk, frogCount(S.adventureSeed, square, visit));
+  if(kind==="peek") return showPeek(tk);
+  if(kind==="treasure") return visit===1 ? playTreasure(square,tk) : showTreasure(tk);
+  if(kind==="scenery") return playBloom(tk);
+}
+$("pondChoices").onclick = e => { const b = e.target.closest("[data-c]"); if(b) tapPond(+b.dataset.c); };
+$("bloomBtn").onclick = tapBloom;
+
 /* ===== Win + confetti (slow falling pieces, no flashing) ===== */
 function win(p){
   S.phase = "won"; sfx.win(); say(bday() && S.name ? `${nameOf(p)} wins!` : `${nameOf(p)} wins! Everyone played great!`);
@@ -717,6 +1158,12 @@ function win(p){
   $("winStars").setAttribute("aria-label", `${n} of 3 stars` + (grew ? ". Something new grew in the garden" : ""));
   $("winText").textContent = hb ? `Happy birthday, ${S.name}!` : "Everyone played great!";
   if(hb) say("Happy birthday!"); // Never pass a child’s entered name to a potentially remote device voice.
+  if(ADVENTURE){
+    const finds = Object.keys(S.mysteryVisits);
+    $("winStars").insertAdjacentHTML("beforeend", finds.map(n=>`<svg class="grow find" viewBox="0 0 100 100" aria-hidden="true"><use href="#sq-${discoveryIcon(MYSTERY[n])}"/></svg>`).join(""));
+    $("winStars").setAttribute("aria-label", $("winStars").getAttribute("aria-label") + ". " + finds.length + " discoveries");
+    if(!hb) $("winText").textContent = "Garden adventure complete!";
+  }
   $("win").classList.add("on"); confetti();
   try{ $("againBtn").focus({preventScroll:true}); }catch(e){}   // keyboard/screen-reader users land on the win screen, not the hidden Roll button
 }
@@ -785,7 +1232,8 @@ function renderSetup(){
 }
 function cancelTurn(){
   S.turnToken = (S.turnToken||0)+1;
-  for(const key of ["stepDone","selfDone"]){ const done=S[key]; S[key]=null; if(done) done(); }
+  for(const key of ["stepDone","selfDone","frogsDone","bloomDone","gemDone"]){ const done=S[key]; S[key]=null; if(done) done(); }
+  if(ADVENTURE) stopAdventure();
   $("die").classList.remove("rolling","nope"); clearPop();
 }
 function startGame(ids, first){
@@ -793,10 +1241,22 @@ function startGame(ids, first){
   const list = ids || CHARS.filter(c=>S.selected.has(c.id)).map(c=>c.id);
   if(list.length < 1){ sfx.oops(); return; }
   cancelTurn(); S.players = list.map(id=>({char:charOf(id), pos:0})); S.value=0; S.wrong=0;
+  if(ADVENTURE){
+    S.adventureSeed = new URLSearchParams(location.search).has("seed") ? readAdventureSeed() : Math.floor(Math.random()*4294967296);
+    // Keep each discovery near its landmark as the garden changes.
+    for(const key of Object.keys(MYSTERY)) delete MYSTERY[key];
+    for(const [place,kind] of [[6,"pond"],[12,"treasure"],[16,"scenery"],[24,"treasure"]]){
+      let n=place;
+      while(LANTERNS[n] || GHOSTS[n] || MYSTERY[n]) n++;
+      MYSTERY[n]=kind;
+    }
+  }
+  S.mysteryVisits={}; S.lastSurprise=""; S.mysteryChecks=0; S.frogWon=false;
   S.first = (first||0) % list.length; S.turn = S.first;   // Play again: the next player in the roster goes first (fairness)
   computeGeometry();
   $("who").classList.toggle("icon-only", list.length >= 3);   // narrow screens: names would truncate to "P..."
   $("roster").innerHTML = S.players.map(p=>`<div class="pip" role="listitem" aria-label="${nameOf(p)}">${icon(p.char.id)}</div>`).join("");
+  $("game").classList.toggle("solo", ADVENTURE && list.length===1);
   show("game"); buildBoard(); showFace(1); startTurn();
 }
 $("chars").onclick = e => { const b=e.target.closest("[data-c]"); if(!b) return; audio();
@@ -807,8 +1267,13 @@ $("count").onclick = e => { const b=e.target.closest("[data-n]"); if(!b) return;
 $("levels").onclick = e => { const b=e.target.closest("[data-l]"); if(!b) return; audio(); S.level=+b.dataset.l; tone(330+S.level*110,.2,"triangle",.15); renderSetup(); };
 $("modes").onclick = e => { const b=e.target.closest("[data-m]"); if(!b) return; S.mode=b.dataset.m; renderSetup(); };
 /* A different garden each game: follows the stars won so far, so it also changes from one visit to the next. */
-const nextGarden = () => setGarden(S.stars[1]+S.stars[2]+S.stars[3] + S.games++);
-$("goBtn").onclick = () => { audio(); nextGarden(); startGame(); startBackground(); };
+const nextGarden = () => setGarden(S.stars[1]+S.stars[2]+S.stars[3] + (ADVENTURE ? 0 : S.games++));
+function play(adventure){
+  audio(); ADVENTURE = adventure;
+  nextGarden(); startGame(); startBackground();
+}
+$("goBtn").onclick = () => play(false);
+$("explore").onclick = () => play(true);
 $("die").onclick = () => roll();
 $("stepBtn").onclick = tapStep;
 $("board").addEventListener("click", e => { const g=e.target.closest("[data-n]"); tapSquare(g ? +g.dataset.n : 0); });
@@ -849,7 +1314,8 @@ applyTheme(); renderSetup();
 try{ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
 
 /* Debug/test hooks (harmless; no network, nothing stored) */
-window.__lg = {GARDENS, setGarden, gardenSpots, grown, VOICE, forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout, confetti, reducedMotion, get confettiFrames(){ return confettiFrames; }};
+window.__lg = {GARDENS, setGarden, gardenSpots, grown, VOICE, forceBirthday:v=>{ S.bdayOverride = v===undefined||v===null ? null : !!v; applyTheme(); renderSetup(); }, bday, bdayDate, renderSetup, S, startGame, roll, tapStep, tapSquare, PT, placeAll, markCurrent, startTurn, relayout, confetti, reducedMotion, get confettiFrames(){ return confettiFrames; },
+  get adventure(){return ADVENTURE;}, mysteryKind, frogCount, mix32, MYSTERY, tapPond, tapBloom, onPondVisibility, stepPond:(t)=>pondFrame(t), pondRunning:()=>!!pondRAF, sparkPeak:()=>sparkPeak};
 </script>
 </body>
 </html>

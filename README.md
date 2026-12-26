@@ -2,6 +2,8 @@
 
 A gentle counting board game for little kids and their families. Roll a big dot die, count the steps, and race through a friendly night-time garden: lanterns float you ahead, silly ghosts slide you back.
 
+Choose **Classic** for the original race or **Adventure** to count frogs, match twins, grow a flower and finish a picture pattern. Everyone shares the discoveries. Both games add stars to the same garden.
+
 - 1 to 4 players on one phone or tablet, taking turns
 - Three counting levels: one dot die, two dot dice, then numerals
 - Visual counting cues, soft sound effects, optional woodland music and ambience, big buttons

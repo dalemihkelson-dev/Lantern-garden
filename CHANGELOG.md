@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased (Adventure, cache v24)
+- Pick Classic or Adventure on the start screen. Count frogs, match twins, grow a flower and finish a pattern to discover both gems in all four gardens. Discoveries appear on the victory screen.
+- Keep existing stars and birthday settings. Both games work offline after the first successful cache fill.
+
 ## Unreleased (upgrade pack, cache v23)
 - Mix-up gardens: each new game from the Play buttons moves the lanterns and ghosts (four balanced gardens, same rules in each).
 - The garden grows: every star won plants a flower, mushroom or firefly on the board (up to 20), and the win screen shows the new one.

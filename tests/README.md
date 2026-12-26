@@ -18,6 +18,10 @@ For a historical upgrade check, extract the exact previous release snapshot to a
 
 `node --test tests/*.test.cjs` runs the static checks: `privacy.test.cjs` (no network calls or external URLs, only the three storage keys, no hard-coded dates) and `voice-free.test.cjs`.
 
+The browser suite also plays Adventure from the main menu across all four gardens, checks the return to Classic and exercises seeded encounters, hints, keyboard play, timing and reduced motion. For repeatable pond tests, open `?play=adventure&seed=1` and choose Adventure. The first garden gives four frogs at stone 6. The upgrade suite finishes both games offline on the new build, then checks the saved stars and fictional birthday after another offline reload.
+
+`node tests/adventure-perf.js` checks the pond at 8x CPU slowdown. `node tests/perf.js --runs 1` checks the regular board at 4x slowdown.
+
 Set `CHROME=/path/to/chrome` if Chrome isn't found automatically. Set `SHOTS=folder` to save screenshots.
 The same run happens on every pull request (`.github/workflows/test.yml`).
 
